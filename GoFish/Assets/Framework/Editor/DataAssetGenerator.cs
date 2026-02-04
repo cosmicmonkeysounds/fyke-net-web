@@ -170,6 +170,12 @@ namespace Framework.Editor
                 }
             }
 
+            // Sort interfaces so more derived ones come first
+            // This ensures IUIService is matched before IService for UIService
+            var sortedInterfaces = _interfaceToDataAssetMap.Keys
+                .OrderByDescending(GetInterfaceSpecificity)
+                .ToList();
+
             foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
                 if (ShouldSkipAssembly(assembly))
@@ -191,13 +197,13 @@ namespace Framework.Editor
                         if (!scriptPathsByTypeName.TryGetValue(type.FullName, out string scriptPath))
                             continue;
 
-                        // Check if it implements any tracked interface
-                        foreach (var interfaceType in _interfaceToDataAssetMap.Keys)
+                        // Check if it implements any tracked interface (most specific first)
+                        foreach (var interfaceType in sortedInterfaces)
                         {
                             if (interfaceType.IsAssignableFrom(type))
                             {
                                 results.Add((type, scriptPath, interfaceType));
-                                break; // Only add once per type
+                                break; // Only add once per type, using most specific match
                             }
                         }
                     }
@@ -209,6 +215,23 @@ namespace Framework.Editor
             }
 
             return results;
+        }
+
+        /// <summary>
+        /// Gets the specificity of an interface based on how many tracked interfaces it extends.
+        /// More derived interfaces have higher specificity.
+        /// </summary>
+        private static int GetInterfaceSpecificity(Type interfaceType)
+        {
+            int count = 0;
+            foreach (var otherInterface in _interfaceToDataAssetMap.Keys)
+            {
+                if (otherInterface != interfaceType && otherInterface.IsAssignableFrom(interfaceType))
+                {
+                    count++;
+                }
+            }
+            return count;
         }
 
         /// <summary>

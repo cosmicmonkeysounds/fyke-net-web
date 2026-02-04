@@ -1,0 +1,243 @@
+/* ===========================================
+   Framework UI - Default Stylesheet
+   =========================================== */
+
+/* --- Root & Layout --- */
+.unity-ui-document__root {
+    flex-grow: 1;
+}
+
+/* --- Typography --- */
+Label {
+    color: rgb(230, 230, 230);
+    font-size: 14px;
+    -unity-font-style: normal;
+}
+
+.text-header {
+    font-size: 24px;
+    -unity-font-style: bold;
+    margin-bottom: 10px;
+}
+
+.text-subheader {
+    font-size: 18px;
+    -unity-font-style: bold;
+    margin-bottom: 8px;
+}
+
+.text-body {
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+
+.text-small {
+    font-size: 12px;
+    color: rgb(180, 180, 180);
+}
+
+/* --- Buttons --- */
+Button {
+    background-color: rgb(60, 60, 60);
+    border-color: rgb(100, 100, 100);
+    border-width: 1px;
+    border-radius: 4px;
+    color: rgb(230, 230, 230);
+    padding: 8px 16px;
+    margin: 4px;
+    font-size: 14px;
+    -unity-font-style: bold;
+    transition-duration: 0.15s;
+}
+
+Button:hover {
+    background-color: rgb(80, 80, 80);
+    border-color: rgb(140, 140, 140);
+}
+
+Button:active {
+    background-color: rgb(50, 50, 50);
+    scale: 0.98;
+}
+
+Button:disabled {
+    background-color: rgb(40, 40, 40);
+    color: rgb(120, 120, 120);
+    border-color: rgb(60, 60, 60);
+}
+
+.button-primary {
+    background-color: rgb(60, 100, 160);
+    border-color: rgb(80, 130, 200);
+}
+
+.button-primary:hover {
+    background-color: rgb(70, 120, 180);
+}
+
+.button-danger {
+    background-color: rgb(160, 60, 60);
+    border-color: rgb(200, 80, 80);
+}
+
+.button-danger:hover {
+    background-color: rgb(180, 70, 70);
+}
+
+/* --- Panels --- */
+.panel {
+    position: absolute;
+    background-color: rgba(30, 30, 30, 0.95);
+    border-color: rgb(80, 80, 80);
+    border-width: 1px;
+    border-radius: 8px;
+    padding: 0;
+    min-width: 200px;
+    min-height: 100px;
+}
+
+.panel--centered {
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+}
+
+.panel--top-right {
+    right: 20px;
+    top: 20px;
+}
+
+.panel--bottom-left {
+    left: 20px;
+    bottom: 20px;
+}
+
+.panel__header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background-color: rgba(50, 50, 50, 0.8);
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(60, 60, 60);
+}
+
+.panel__title {
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: rgb(240, 240, 240);
+}
+
+.panel__close-button {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    margin: 0;
+    font-size: 12px;
+    border-radius: 12px;
+    background-color: rgb(80, 40, 40);
+    border-color: rgb(120, 60, 60);
+}
+
+.panel__close-button:hover {
+    background-color: rgb(120, 50, 50);
+}
+
+.panel__content {
+    padding: 16px;
+    flex-grow: 1;
+}
+
+/* --- Tooltip --- */
+.tooltip {
+    position: absolute;
+    background-color: rgba(20, 20, 20, 0.95);
+    border-color: rgb(100, 100, 100);
+    border-width: 1px;
+    border-radius: 4px;
+    padding: 6px 10px;
+    max-width: 300px;
+}
+
+.tooltip__text {
+    font-size: 12px;
+    color: rgb(220, 220, 220);
+    white-space: normal;
+}
+
+/* --- About Panel (example) --- */
+.about-panel {
+    width: 400px;
+    max-height: 500px;
+}
+
+.about-panel .panel__content {
+    overflow: scroll;
+}
+
+.about-logo {
+    width: 64px;
+    height: 64px;
+    margin-bottom: 16px;
+    align-self: center;
+}
+
+.about-version {
+    color: rgb(150, 150, 150);
+    font-size: 12px;
+    margin-bottom: 16px;
+    -unity-text-align: middle-center;
+}
+
+.about-description {
+    margin-bottom: 16px;
+    white-space: normal;
+}
+
+/* --- Utility Classes --- */
+.hidden {
+    display: none;
+}
+
+.flex-row {
+    flex-direction: row;
+}
+
+.flex-column {
+    flex-direction: column;
+}
+
+.flex-center {
+    justify-content: center;
+    align-items: center;
+}
+
+.flex-grow {
+    flex-grow: 1;
+}
+
+.margin-sm {
+    margin: 4px;
+}
+
+.margin-md {
+    margin: 8px;
+}
+
+.margin-lg {
+    margin: 16px;
+}
+
+.padding-sm {
+    padding: 4px;
+}
+
+.padding-md {
+    padding: 8px;
+}
+
+.padding-lg {
+    padding: 16px;
+}
