@@ -14,6 +14,7 @@ namespace Creatures
 
         [Header("Movement Settings")]
         [SerializeField] private float _arrivalDistance = 0.5f;
+        [SerializeField] private float _spriteHeight = 1f;
 
         private FishMovement _movement;
         private Coroutine _behaviorCoroutine;
@@ -240,6 +241,17 @@ namespace Creatures
             float targetX = _currentProgressX + (moveDistance * direction);
             float targetY = _simulatedPosition.y + _behaviorConfig.GetRandomYVariation();
             targetY = Mathf.Clamp(targetY, _boundMinY, _boundMaxY);
+
+            // Try to avoid overlapping with other fish at similar Z depth
+            if (FishSpawnManager.Instance != null)
+            {
+                targetY = FishSpawnManager.Instance.GetNonOverlappingY(
+                    targetY,
+                    _simulatedPosition.z,
+                    _spriteHeight,
+                    this
+                );
+            }
 
             _currentTarget = new Vector3(targetX, targetY, _simulatedPosition.z);
         }

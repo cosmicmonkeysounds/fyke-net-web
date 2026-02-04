@@ -200,7 +200,7 @@ Transform:
   m_GameObject: {fileID: 61298698}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.41, z: 8.94}
+  m_LocalPosition: {x: 0, y: 4.5, z: 8.94}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -309,7 +309,7 @@ MonoBehaviour:
   _minnowPrefab: {fileID: 29000575730774699, guid: b576939210dff4ba5ba2ec92131545a3, type: 3}
   _eelCount: 30
   _minnowCount: 40
-  _playAreaTopMargin: 1
+  _playAreaTopMargin: 4.87
   _playAreaBottomMargin: 1
   _playAreaLeftMargin: 0
   _playAreaRightMargin: 0
@@ -319,6 +319,10 @@ MonoBehaviour:
   _eelMaxZ: 6
   _minnowMinZ: 5
   _minnowMaxZ: 8
+  _baseSpriteHeight: 1
+  _separationMultiplier: 1.5
+  _zProximityThreshold: 2
+  _placementRandomness: 0.3
 --- !u!1 &705507993
 GameObject:
   m_ObjectHideFlags: 0
@@ -500,7 +504,7 @@ Transform:
   m_GameObject: {fileID: 963194225}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -3, z: -9.85}
+  m_LocalPosition: {x: 0, y: 2.2, z: -9.85}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -519,7 +523,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _playAreaSprite: {fileID: 534629020}
-  _topMargin: 0
+  _topMargin: -13
   _bottomMargin: 0
   _maxPanSpeed: 10
   _edgeZonePercent: 0.25

@@ -26,12 +26,35 @@ namespace Creatures
         private Camera _camera;
         private float _minY;
         private float _maxY;
+        private float _playAreaZ;
 
         public float MinY => _minY;
         public float MaxY => _maxY;
         public float CameraY => transform.position.y;
-        public float CameraHeight => _camera != null ? _camera.orthographicSize * 2f : 10f;
         public SpriteRenderer PlayAreaSprite => _playAreaSprite;
+
+        /// <summary>
+        /// Get the visible height at the play area's Z depth.
+        /// </summary>
+        public float CameraHeight
+        {
+            get
+            {
+                if (_camera == null) return 10f;
+
+                if (_camera.orthographic)
+                {
+                    return _camera.orthographicSize * 2f;
+                }
+                else
+                {
+                    // Perspective: calculate visible height at play area Z
+                    float distance = _playAreaZ - _camera.transform.position.z;
+                    float halfFovRad = _camera.fieldOfView * 0.5f * Mathf.Deg2Rad;
+                    return 2f * distance * Mathf.Tan(halfFovRad);
+                }
+            }
+        }
 
         private void Awake()
         {
@@ -40,12 +63,23 @@ namespace Creatures
             {
                 _camera = Camera.main;
             }
-
-            CalculateBounds();
         }
 
         private void Start()
         {
+            // Calculate bounds after Start so sprite positions are finalized
+            CalculateBounds();
+
+            // Clamp initial camera position to bounds
+            Vector3 pos = transform.position;
+            pos.y = Mathf.Clamp(pos.y, _minY, _maxY);
+            transform.position = pos;
+
+            Debug.Log($"CameraPanController: playAreaZ={_playAreaZ}, cameraZ={_camera.transform.position.z}, " +
+                      $"distance={_playAreaZ - _camera.transform.position.z}, FOV={_camera.fieldOfView}, " +
+                      $"cameraHeight={CameraHeight}, minY={_minY}, maxY={_maxY}, " +
+                      $"spriteMin={_playAreaSprite.bounds.min.y}, spriteMax={_playAreaSprite.bounds.max.y}");
+
             if (_lockCursor)
             {
                 Cursor.lockState = CursorLockMode.Confined;
@@ -62,8 +96,12 @@ namespace Creatures
                 Debug.LogWarning("CameraPanController: No play area sprite assigned, using defaults.");
                 _minY = -50f;
                 _maxY = 50f;
+                _playAreaZ = 0f;
                 return;
             }
+
+            // Get play area Z for perspective calculations
+            _playAreaZ = _playAreaSprite.transform.position.z;
 
             Bounds spriteBounds = _playAreaSprite.bounds;
 
@@ -137,12 +175,30 @@ namespace Creatures
         {
             if (_playAreaSprite == null) return;
 
-            // Draw camera bounds
+            // Recalculate for gizmo drawing in editor
+            if (!Application.isPlaying)
+            {
+                _camera = GetComponent<Camera>();
+                if (_camera == null) _camera = Camera.main;
+                _playAreaZ = _playAreaSprite.transform.position.z;
+                CalculateBounds();
+            }
+
+            // Draw camera Y bounds
             Gizmos.color = Color.cyan;
             float centerY = (_minY + _maxY) / 2f;
             float height = _maxY - _minY;
-            Vector3 center = new Vector3(transform.position.x, centerY, 0);
+            Vector3 center = new Vector3(transform.position.x, centerY, _playAreaZ);
             Gizmos.DrawWireCube(center, new Vector3(1f, height, 0.1f));
+
+            // Draw current camera view at play area Z
+            if (_camera != null)
+            {
+                Gizmos.color = Color.yellow;
+                float viewHeight = CameraHeight;
+                Vector3 viewCenter = new Vector3(transform.position.x, transform.position.y, _playAreaZ);
+                Gizmos.DrawWireCube(viewCenter, new Vector3(2f, viewHeight, 0.1f));
+            }
         }
     }
 }
