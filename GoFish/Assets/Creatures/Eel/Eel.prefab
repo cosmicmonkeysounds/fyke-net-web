@@ -9,10 +9,10 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7982867511921041951}
-  - component: {fileID: 7159830739921184925}
   - component: {fileID: 590453457024201417}
   - component: {fileID: 8623809105141697176}
   - component: {fileID: 4019033226077521703}
+  - component: {fileID: 6272892872541666075}
   m_Layer: 0
   m_Name: Eel
   m_TagString: Eel
@@ -36,25 +36,6 @@ Transform:
   - {fileID: 5343559449650674591}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7159830739921184925
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2524328227521446778}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b28a8a6a14ded40368a7029a2f3be33e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _waitTimeMin: 0.5
-  _waitTimeMax: 2
-  _yVariation: 3
-  _arrivalDistance: 1
-  _eelSpeed: 3
-  _eelWobbleAmplitude: 0.8
-  _eelWobbleFrequency: 2
 --- !u!114 &590453457024201417
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -149,6 +130,39 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 0
+--- !u!114 &6272892872541666075
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2524328227521446778}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: beff75bf1a5fa49deb06c79dc2805c11, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _behaviorPatterns:
+  - name: Default
+    weight: 1
+    actions:
+    - type: 0
+      minValue: 0.3
+      maxValue: 0.5
+      evadeDistance: 3
+    - type: 1
+      minValue: 0.5
+      maxValue: 1.5
+      evadeDistance: 3
+    - type: 0
+      minValue: 0.3
+      maxValue: 0.5
+      evadeDistance: 3
+  _yVariation: 2
+  _arrivalDistance: 0.5
+  _eelSpeed: 3
+  _eelWobbleAmplitude: 0.8
+  _eelWobbleFrequency: 2
 --- !u!1 &8937252041439395507
 GameObject:
   m_ObjectHideFlags: 0

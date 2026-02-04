@@ -6,11 +6,13 @@ namespace Creatures
     /// <summary>
     /// Simplified fish spawn manager that pre-creates all fish at startup
     /// and activates/deactivates them based on camera scroll position.
+    /// Accounts for perspective camera and Z-depth when calculating visibility.
     /// </summary>
     public class FishSpawnManager : MonoBehaviour
     {
         [Header("References")]
         [SerializeField] private CameraPanController _cameraController;
+        [SerializeField] private Camera _camera;
 
         [Header("Prefabs")]
         [SerializeField] private GameObject _eelPrefab;
@@ -41,15 +43,21 @@ namespace Creatures
         private float _playMaxX;
         private float _playMinY;
         private float _playMaxY;
+        private float _playAreaZ;
 
         // All fish in the scene
         private List<BaseCreature> _allFish = new List<BaseCreature>();
-
-        private Transform _eelContainer;
-        private Transform _minnowContainer;
+        private Transform _fishContainer;
 
         private void Start()
         {
+            // Create single parent for all fish
+            _fishContainer = new GameObject("Fish").transform;
+            if (_camera == null)
+            {
+                _camera = Camera.main;
+            }
+
             if (_cameraController == null)
             {
                 _cameraController = FindFirstObjectByType<CameraPanController>();
@@ -68,6 +76,7 @@ namespace Creatures
                 _playMaxX = 10f;
                 _playMinY = -50f;
                 _playMaxY = 50f;
+                _playAreaZ = 0f;
                 return;
             }
 
@@ -77,57 +86,52 @@ namespace Creatures
             _playMaxX = spriteBounds.max.x - _playAreaRightMargin;
             _playMinY = spriteBounds.min.y + _playAreaBottomMargin;
             _playMaxY = spriteBounds.max.y - _playAreaTopMargin;
+            _playAreaZ = _cameraController.PlayAreaSprite.transform.position.z;
         }
 
         private void CreateAllFish()
         {
-            // Create containers
-            _eelContainer = new GameObject("Eels").transform;
-            _eelContainer.SetParent(transform);
-
-            _minnowContainer = new GameObject("Minnows").transform;
-            _minnowContainer.SetParent(transform);
-
-            float playHeight = _playMaxY - _playMinY;
-
-            // Create eels distributed throughout the play area
+            // Create eels distributed throughout the play area (no parent - global)
             if (_eelPrefab != null)
             {
                 for (int i = 0; i < _eelCount; i++)
                 {
                     float t = (float)i / Mathf.Max(1, _eelCount - 1);
                     float baseY = Mathf.Lerp(_playMinY, _playMaxY, t);
-                    baseY += Random.Range(-2f, 2f); // Add some variation
+                    baseY += Random.Range(-2f, 2f);
 
-                    CreateFish(_eelPrefab, _eelContainer, baseY, _eelMinZ, _eelMaxZ, i);
+                    CreateFish(_eelPrefab, baseY, _eelMinZ, _eelMaxZ, $"Eel_{i}");
                 }
             }
 
-            // Create minnows distributed throughout the play area
+            // Create minnows distributed throughout the play area (no parent - global)
             if (_minnowPrefab != null)
             {
                 for (int i = 0; i < _minnowCount; i++)
                 {
                     float t = (float)i / Mathf.Max(1, _minnowCount - 1);
                     float baseY = Mathf.Lerp(_playMinY, _playMaxY, t);
-                    baseY += Random.Range(-1f, 1f); // Add some variation
+                    baseY += Random.Range(-1f, 1f);
 
-                    CreateFish(_minnowPrefab, _minnowContainer, baseY, _minnowMinZ, _minnowMaxZ, i);
+                    CreateFish(_minnowPrefab, baseY, _minnowMinZ, _minnowMaxZ, $"Minnow_{i}");
                 }
             }
         }
 
-        private void CreateFish(GameObject prefab, Transform container, float yPos, float minZ, float maxZ, int index)
+        private void CreateFish(GameObject prefab, float yPos, float minZ, float maxZ, string name)
         {
-            // Spawn on left or right side randomly
-            bool fromLeft = Random.value > 0.5f;
-            float spawnX = fromLeft ? _playMinX - _spawnOffsetX : _playMaxX + _spawnOffsetX;
+            // Spawn at random X position within play bounds
+            float spawnX = Random.Range(_playMinX, _playMaxX);
             float z = Random.Range(minZ, maxZ);
+
+            // Random initial direction
+            bool movingRight = Random.value > 0.5f;
 
             Vector3 position = new Vector3(spawnX, yPos, z);
 
-            GameObject go = Instantiate(prefab, position, Quaternion.identity, container);
-            go.name = $"{prefab.name}_{index}";
+            // Instantiate under Fish container
+            GameObject go = Instantiate(prefab, position, Quaternion.identity, _fishContainer);
+            go.name = name;
 
             BaseCreature creature = go.GetComponent<BaseCreature>();
             if (creature == null)
@@ -144,8 +148,8 @@ namespace Creatures
                 movement = go.AddComponent<FishMovement>();
             }
 
-            // Calculate initial target (opposite side)
-            float targetX = fromLeft ? _playMaxX + _spawnOffsetX : _playMinX - _spawnOffsetX;
+            // Calculate initial target based on direction
+            float targetX = movingRight ? _playMaxX + _spawnOffsetX : _playMinX - _spawnOffsetX;
             float targetY = yPos + Random.Range(-2f, 2f);
             targetY = Mathf.Clamp(targetY, _playMinY, _playMaxY);
             Vector3 target = new Vector3(targetX, targetY, z);
@@ -167,29 +171,54 @@ namespace Creatures
 
         private void Update()
         {
-            float cameraY = _cameraController != null ? _cameraController.CameraY : Camera.main.transform.position.y;
-            float cameraHeight = _cameraController != null ? _cameraController.CameraHeight : 10f;
+            if (_camera == null) return;
 
-            float viewMinY = cameraY - (cameraHeight / 2f) - _activationBuffer;
-            float viewMaxY = cameraY + (cameraHeight / 2f) + _activationBuffer;
+            float cameraY = _camera.transform.position.y;
+            float cameraZ = _camera.transform.position.z;
 
             foreach (var fish in _allFish)
             {
                 if (fish == null) continue;
 
                 float fishY = fish.transform.position.y;
+                float fishZ = fish.transform.position.z;
+
+                // Calculate visible height at this fish's Z depth
+                float distanceFromCamera = fishZ - cameraZ;
+                float visibleHalfHeight = GetVisibleHalfHeightAtDistance(distanceFromCamera);
+
+                float viewMinY = cameraY - visibleHalfHeight - _activationBuffer;
+                float viewMaxY = cameraY + visibleHalfHeight + _activationBuffer;
+
                 bool shouldBeActive = fishY >= viewMinY && fishY <= viewMaxY;
 
                 if (shouldBeActive && !fish.gameObject.activeSelf)
                 {
-                    // Activate
                     fish.Spawn();
                 }
                 else if (!shouldBeActive && fish.gameObject.activeSelf)
                 {
-                    // Deactivate
                     fish.Despawn();
                 }
+            }
+        }
+
+        /// <summary>
+        /// Calculate the visible half-height at a given distance from camera.
+        /// For perspective camera: halfHeight = distance * tan(fov/2)
+        /// For orthographic camera: halfHeight = orthographicSize
+        /// </summary>
+        private float GetVisibleHalfHeightAtDistance(float distance)
+        {
+            if (_camera.orthographic)
+            {
+                return _camera.orthographicSize;
+            }
+            else
+            {
+                // Perspective: visible height depends on distance and FOV
+                float halfFovRad = _camera.fieldOfView * 0.5f * Mathf.Deg2Rad;
+                return distance * Mathf.Tan(halfFovRad);
             }
         }
 
@@ -205,7 +234,7 @@ namespace Creatures
             Vector3 center = new Vector3(
                 (_playMinX + _playMaxX) / 2f,
                 (_playMinY + _playMaxY) / 2f,
-                0
+                _playAreaZ
             );
             Vector3 size = new Vector3(
                 _playMaxX - _playMinX,
@@ -218,25 +247,49 @@ namespace Creatures
             Gizmos.color = Color.yellow;
             float spawnZoneWidth = _spawnOffsetX;
 
-            Vector3 leftSpawn = new Vector3(_playMinX - spawnZoneWidth / 2f, center.y, 0);
-            Vector3 rightSpawn = new Vector3(_playMaxX + spawnZoneWidth / 2f, center.y, 0);
+            Vector3 leftSpawn = new Vector3(_playMinX - spawnZoneWidth / 2f, center.y, _playAreaZ);
+            Vector3 rightSpawn = new Vector3(_playMaxX + spawnZoneWidth / 2f, center.y, _playAreaZ);
 
             Gizmos.DrawWireCube(leftSpawn, new Vector3(spawnZoneWidth, size.y, 1));
             Gizmos.DrawWireCube(rightSpawn, new Vector3(spawnZoneWidth, size.y, 1));
 
-            // Draw activation zone
-            if (_cameraController != null)
+            // Draw activation zones at different Z depths
+            if (_camera != null)
             {
-                Gizmos.color = new Color(0f, 1f, 1f, 0.5f);
-                float camY = _cameraController.CameraY;
-                float camHeight = _cameraController.CameraHeight;
-                float viewMinY = camY - (camHeight / 2f) - _activationBuffer;
-                float viewMaxY = camY + (camHeight / 2f) + _activationBuffer;
+                float cameraY = _camera.transform.position.y;
+                float cameraZ = _camera.transform.position.z;
 
-                Vector3 viewCenter = new Vector3(center.x, (viewMinY + viewMaxY) / 2f, 0);
-                Vector3 viewSize = new Vector3(size.x + _spawnOffsetX * 2, viewMaxY - viewMinY, 1);
-                Gizmos.DrawWireCube(viewCenter, viewSize);
+                // Draw for eel Z range (average)
+                float eelZ = (_eelMinZ + _eelMaxZ) / 2f;
+                DrawActivationZone(cameraY, cameraZ, eelZ, new Color(1f, 0.5f, 0f, 0.3f));
+
+                // Draw for minnow Z range (average)
+                float minnowZ = (_minnowMinZ + _minnowMaxZ) / 2f;
+                DrawActivationZone(cameraY, cameraZ, minnowZ, new Color(0f, 0.5f, 1f, 0.3f));
             }
+        }
+
+        private void DrawActivationZone(float cameraY, float cameraZ, float targetZ, Color color)
+        {
+            Gizmos.color = color;
+
+            float distance = targetZ - cameraZ;
+            float halfHeight = GetVisibleHalfHeightAtDistance(distance);
+
+            float viewMinY = cameraY - halfHeight - _activationBuffer;
+            float viewMaxY = cameraY + halfHeight + _activationBuffer;
+
+            Vector3 viewCenter = new Vector3(
+                (_playMinX + _playMaxX) / 2f,
+                (viewMinY + viewMaxY) / 2f,
+                targetZ
+            );
+            Vector3 viewSize = new Vector3(
+                _playMaxX - _playMinX + _spawnOffsetX * 2,
+                viewMaxY - viewMinY,
+                0.1f
+            );
+            Gizmos.DrawWireCube(viewCenter, viewSize);
         }
     }
 }

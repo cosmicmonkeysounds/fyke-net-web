@@ -3,11 +3,12 @@ using UnityEngine;
 namespace Creatures
 {
     /// <summary>
-    /// Eel creature - slower, more sinuous movement, deeper Z range (3-6).
+    /// Eel creature - slower, more sinuous movement.
+    /// 80% chance to wait after progress, longer waits, fewer progress steps.
     /// </summary>
     public class Eel : BaseCreature
     {
-        [Header("Eel Settings")]
+        [Header("Eel Movement")]
         [SerializeField] private float _eelSpeed = 3f;
         [SerializeField] private float _eelWobbleAmplitude = 0.8f;
         [SerializeField] private float _eelWobbleFrequency = 2f;
@@ -23,13 +24,15 @@ namespace Creatures
                 Movement.WobbleForce.Amplitude = _eelWobbleAmplitude;
                 Movement.WobbleForce.Frequency = _eelWobbleFrequency;
             }
+
+            // Set simulation speed to match actual movement
+            SetSimulationSpeed(_eelSpeed * 0.8f); // Slightly slower due to wobble
         }
 
         public override void Spawn()
         {
             base.Spawn();
 
-            // Reset eel-specific state if needed
             if (Movement != null)
             {
                 Movement.SetWobbleEnabled(true);

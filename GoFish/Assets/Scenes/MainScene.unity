@@ -304,6 +304,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _cameraController: {fileID: 963194229}
+  _camera: {fileID: 0}
   _eelPrefab: {fileID: 2524328227521446778, guid: ce5203d76f7454c3f9b5a12ff291f831, type: 3}
   _minnowPrefab: {fileID: 29000575730774699, guid: b576939210dff4ba5ba2ec92131545a3, type: 3}
   _eelCount: 30
@@ -312,7 +313,7 @@ MonoBehaviour:
   _playAreaBottomMargin: 1
   _playAreaLeftMargin: 0
   _playAreaRightMargin: 0
-  _spawnOffsetX: 6.08
+  _spawnOffsetX: 0.02
   _activationBuffer: 1.36
   _eelMinZ: 3
   _eelMaxZ: 6

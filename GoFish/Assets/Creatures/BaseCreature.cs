@@ -4,33 +4,42 @@ using UnityEngine;
 namespace Creatures
 {
     /// <summary>
-    /// Base class for all creatures with swimming AI behavior.
-    /// Handles spawn/despawn and swim-wait-turn pattern.
-    /// Saves and restores state when deactivated/activated.
+    /// Base class for all creatures with procedurally generated swimming behavior.
+    /// Simulates movement even while inactive.
     /// </summary>
     public abstract class BaseCreature : MonoBehaviour, ICreature
     {
-        [Header("Swimming AI")]
-        [SerializeField] private float _waitTimeMin = 0.5f;
-        [SerializeField] private float _waitTimeMax = 2f;
-        [SerializeField] private float _yVariation = 3f;
-        [SerializeField] private float _arrivalDistance = 1f;
+        [Header("Behavior Configuration")]
+        [SerializeField] protected FishBehaviorConfig _behaviorConfig = new FishBehaviorConfig();
+
+        [Header("Movement Settings")]
+        [SerializeField] private float _arrivalDistance = 0.5f;
 
         private FishMovement _movement;
-        private Coroutine _swimCoroutine;
+        private Coroutine _behaviorCoroutine;
 
         // Swimming bounds
         private float _boundMinX;
         private float _boundMaxX;
         private float _boundMinY;
         private float _boundMaxY;
-        private Vector3 _initialTarget;
         private bool _boundsSet;
 
-        // Current state
-        private Vector3 _currentTarget;
-        private bool _isSwimming;
+        // Path state
+        private float _pathStartX;
+        private float _pathEndX;
+        private float _currentProgressX;
         private bool _movingRight;
+
+        // Simulation state (persists while inactive)
+        private Vector3 _simulatedPosition;
+        private Vector3 _currentTarget;
+        private bool _isWaiting;
+        private float _waitEndTime;
+        private int _remainingProgressCount;
+        private float _despawnTime;
+        private bool _hasSimulationState;
+        private float _moveSpeed = 3f; // Approximate speed for simulation
 
         // State preservation
         private bool _hasSavedState;
@@ -38,19 +47,11 @@ namespace Creatures
         private Vector2 _savedVelocity;
         private bool _savedFacingRight;
         private float _savedWobblePhase;
-        private Vector3 _savedTarget;
-        private bool _savedMovingRight;
-        private bool _savedIsWaiting;
-        private float _savedWaitTimeRemaining;
-
-        // Wait state tracking
-        private bool _isWaiting;
-        private float _waitStartTime;
-        private float _totalWaitTime;
 
         public FishMovement Movement => _movement;
         public bool IsActive => gameObject.activeSelf;
         public bool HasSavedState => _hasSavedState;
+        public FishBehaviorConfig BehaviorConfig => _behaviorConfig;
 
         protected virtual void Awake()
         {
@@ -62,7 +63,7 @@ namespace Creatures
         }
 
         /// <summary>
-        /// Set the swimming bounds and initial target. Called before first activation.
+        /// Set the swimming bounds and initial direction. Called before first activation.
         /// </summary>
         public void SetSwimmingBounds(float minX, float maxX, float minY, float maxY, Vector3 initialTarget)
         {
@@ -70,33 +71,309 @@ namespace Creatures
             _boundMaxX = maxX;
             _boundMinY = minY;
             _boundMaxY = maxY;
-            _initialTarget = initialTarget;
             _boundsSet = true;
+
+            _movingRight = initialTarget.x > transform.position.x;
+            _pathStartX = transform.position.x;
+            _pathEndX = _movingRight ? maxX : minX;
+            _currentProgressX = _pathStartX;
+
+            _simulatedPosition = transform.position;
+            _currentTarget = initialTarget;
+            _remainingProgressCount = _behaviorConfig.GetRandomProgressCount();
+            _hasSimulationState = true;
+        }
+
+        /// <summary>
+        /// Set the approximate move speed for offline simulation.
+        /// </summary>
+        public void SetSimulationSpeed(float speed)
+        {
+            _moveSpeed = speed;
         }
 
         public virtual void Spawn()
         {
+            // Simulate forward if we have state and time has passed
+            if (_hasSimulationState && _despawnTime > 0)
+            {
+                float elapsedTime = Time.time - _despawnTime;
+                if (elapsedTime > 0)
+                {
+                    SimulateOffline(elapsedTime);
+                }
+            }
+
+            // Apply simulated position
+            if (_hasSimulationState)
+            {
+                transform.position = _simulatedPosition;
+                if (_movement != null)
+                {
+                    _movement.Teleport(_simulatedPosition);
+                }
+            }
+
             gameObject.SetActive(true);
 
-            // Restore state if we have it
             if (_hasSavedState)
             {
-                RestoreState();
+                RestoreMovementState();
             }
-            else if (_boundsSet)
+
+            if (_boundsSet)
             {
-                // First activation - start swimming to initial target
-                _currentTarget = _initialTarget;
-                _movingRight = _initialTarget.x > transform.position.x;
-                StartSwimmingInternal();
+                StartBehavior();
             }
         }
 
         public virtual void Despawn()
         {
             SaveState();
-            StopSwimmingInternal();
+            StopBehavior();
+
+            // Save current simulation state
+            _simulatedPosition = transform.position;
+            _despawnTime = Time.time;
+
             gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// Simulate fish movement offline for the given duration.
+        /// </summary>
+        private void SimulateOffline(float duration)
+        {
+            float timeRemaining = duration;
+            int maxIterations = 1000; // Safety limit
+            int iterations = 0;
+
+            while (timeRemaining > 0 && iterations < maxIterations)
+            {
+                iterations++;
+
+                if (_isWaiting)
+                {
+                    // Waiting - check if wait is complete
+                    float waitRemaining = _waitEndTime - (_despawnTime + (duration - timeRemaining));
+                    if (waitRemaining <= 0)
+                    {
+                        _isWaiting = false;
+                        timeRemaining += waitRemaining; // Add back any overflow
+                    }
+                    else if (waitRemaining >= timeRemaining)
+                    {
+                        // Still waiting when time runs out
+                        _waitEndTime = Time.time + (waitRemaining - timeRemaining);
+                        return;
+                    }
+                    else
+                    {
+                        timeRemaining -= waitRemaining;
+                        _isWaiting = false;
+                    }
+                }
+                else
+                {
+                    // Moving toward target
+                    float distanceToTarget = Vector3.Distance(_simulatedPosition, _currentTarget);
+                    float travelTime = distanceToTarget / _moveSpeed;
+
+                    if (travelTime <= timeRemaining)
+                    {
+                        // Reach target
+                        _simulatedPosition = _currentTarget;
+                        _currentProgressX = _simulatedPosition.x;
+                        timeRemaining -= travelTime;
+
+                        _remainingProgressCount--;
+
+                        // Check if should wait
+                        if (_behaviorConfig.ShouldWait())
+                        {
+                            float waitDuration = _behaviorConfig.GetRandomWaitDuration();
+                            _isWaiting = true;
+                            _waitEndTime = Time.time + waitDuration - timeRemaining;
+
+                            if (waitDuration >= timeRemaining)
+                            {
+                                _waitEndTime = Time.time + (waitDuration - timeRemaining);
+                                return;
+                            }
+                            timeRemaining -= waitDuration;
+                            _isWaiting = false;
+                        }
+
+                        // Pick next target or turn around
+                        if (_remainingProgressCount <= 0)
+                        {
+                            // Turn around
+                            _movingRight = !_movingRight;
+                            _pathStartX = _simulatedPosition.x;
+                            _pathEndX = _movingRight ? _boundMaxX : _boundMinX;
+                            _currentProgressX = _pathStartX;
+                            _remainingProgressCount = _behaviorConfig.GetRandomProgressCount();
+                        }
+
+                        // Calculate next target
+                        CalculateNextTarget();
+                    }
+                    else
+                    {
+                        // Move partially toward target
+                        Vector3 direction = (_currentTarget - _simulatedPosition).normalized;
+                        _simulatedPosition += direction * _moveSpeed * timeRemaining;
+                        _currentProgressX = _simulatedPosition.x;
+                        return;
+                    }
+                }
+            }
+        }
+
+        private void CalculateNextTarget()
+        {
+            float progressAmount = _behaviorConfig.GetRandomProgressAmount();
+            float totalDistance = Mathf.Abs(_pathEndX - _pathStartX);
+            float direction = Mathf.Sign(_pathEndX - _pathStartX);
+            float moveDistance = totalDistance * progressAmount;
+
+            float targetX = _currentProgressX + (moveDistance * direction);
+            float targetY = _simulatedPosition.y + _behaviorConfig.GetRandomYVariation();
+            targetY = Mathf.Clamp(targetY, _boundMinY, _boundMaxY);
+
+            _currentTarget = new Vector3(targetX, targetY, _simulatedPosition.z);
+        }
+
+        /// <summary>
+        /// Force the fish to evade from a position.
+        /// </summary>
+        public void Evade(Vector3 position, float distance = 3f)
+        {
+            StopBehavior();
+
+            Vector3 awayDir = (transform.position - position).normalized;
+            if (awayDir.magnitude < 0.01f)
+            {
+                awayDir = new Vector3(Random.Range(-1f, 1f), Random.Range(-1f, 1f), 0f).normalized;
+            }
+
+            Vector3 evadeTarget = transform.position + awayDir * distance;
+            evadeTarget.y = Mathf.Clamp(evadeTarget.y, _boundMinY, _boundMaxY);
+
+            StartCoroutine(EvadeRoutine(evadeTarget));
+        }
+
+        private IEnumerator EvadeRoutine(Vector3 target)
+        {
+            _movement?.MoveTo(target);
+
+            while (gameObject.activeSelf)
+            {
+                float distance = Vector2.Distance(transform.position, target);
+                if (distance < _arrivalDistance)
+                {
+                    break;
+                }
+                yield return null;
+            }
+
+            _currentProgressX = transform.position.x;
+            _simulatedPosition = transform.position;
+            StartBehavior();
+        }
+
+        private void StartBehavior()
+        {
+            if (_behaviorCoroutine != null)
+            {
+                StopCoroutine(_behaviorCoroutine);
+            }
+            _behaviorCoroutine = StartCoroutine(BehaviorRoutine());
+        }
+
+        private void StopBehavior()
+        {
+            if (_behaviorCoroutine != null)
+            {
+                StopCoroutine(_behaviorCoroutine);
+                _behaviorCoroutine = null;
+            }
+            _movement?.StopMoving();
+        }
+
+        private IEnumerator BehaviorRoutine()
+        {
+            while (gameObject.activeSelf)
+            {
+                // Check if we're resuming a wait
+                if (_isWaiting)
+                {
+                    float waitRemaining = _waitEndTime - Time.time;
+                    if (waitRemaining > 0)
+                    {
+                        yield return new WaitForSeconds(waitRemaining);
+                    }
+                    _isWaiting = false;
+
+                    if (!gameObject.activeSelf)
+                        yield break;
+                }
+
+                // Continue with remaining progress count or start new path
+                while (_remainingProgressCount > 0 && gameObject.activeSelf)
+                {
+                    // Move to current target
+                    _movement?.MoveTo(_currentTarget);
+
+                    while (gameObject.activeSelf)
+                    {
+                        float dist = Vector2.Distance(transform.position, _currentTarget);
+                        if (dist < _arrivalDistance)
+                        {
+                            break;
+                        }
+                        yield return null;
+                    }
+
+                    if (!gameObject.activeSelf)
+                        yield break;
+
+                    _currentProgressX = transform.position.x;
+                    _simulatedPosition = transform.position;
+                    _movement?.StopMoving();
+
+                    _remainingProgressCount--;
+
+                    // Check if should wait
+                    if (_behaviorConfig.ShouldWait())
+                    {
+                        float waitTime = _behaviorConfig.GetRandomWaitDuration();
+                        _isWaiting = true;
+                        _waitEndTime = Time.time + waitTime;
+                        yield return new WaitForSeconds(waitTime);
+                        _isWaiting = false;
+
+                        if (!gameObject.activeSelf)
+                            yield break;
+                    }
+
+                    // Calculate next target if more progress remaining
+                    if (_remainingProgressCount > 0)
+                    {
+                        CalculateNextTarget();
+                    }
+                }
+
+                // Path complete - turn around
+                _movingRight = !_movingRight;
+                _pathStartX = transform.position.x;
+                _pathEndX = _movingRight ? _boundMaxX : _boundMinX;
+                _currentProgressX = _pathStartX;
+                _remainingProgressCount = _behaviorConfig.GetRandomProgressCount();
+                CalculateNextTarget();
+
+                yield return null;
+            }
         }
 
         private void SaveState()
@@ -108,199 +385,30 @@ namespace Creatures
                 _savedVelocity = state.velocity;
                 _savedFacingRight = state.facingRight;
                 _savedWobblePhase = state.wobblePhase;
+                _hasSavedState = true;
             }
-            else
-            {
-                _savedPosition = transform.position;
-                _savedVelocity = Vector2.zero;
-            }
-
-            _savedTarget = _currentTarget;
-            _savedMovingRight = _movingRight;
-            _savedIsWaiting = _isWaiting;
-            _savedWaitTimeRemaining = _isWaiting ? Mathf.Max(0, _totalWaitTime - (Time.time - _waitStartTime)) : 0f;
-
-            _hasSavedState = true;
         }
 
-        private void RestoreState()
+        private void RestoreMovementState()
         {
-            // Restore movement state
-            if (_movement != null)
+            if (_movement != null && _hasSavedState)
             {
-                var state = new MovementState
-                {
-                    position = _savedPosition,
-                    velocity = _savedVelocity,
-                    facingRight = _savedFacingRight,
-                    wobblePhase = _savedWobblePhase,
-                    targetPoint = _savedTarget,
-                    hasTarget = true
-                };
-                _movement.RestoreState(state);
+                // Only restore velocity and facing, position comes from simulation
+                _movement.SetVelocity(_savedVelocity);
+                _movement.SetFacingDirection(_savedFacingRight);
             }
-
-            _currentTarget = _savedTarget;
-            _movingRight = _savedMovingRight;
-
-            // Resume swimming
-            if (_swimCoroutine != null)
-            {
-                StopCoroutine(_swimCoroutine);
-            }
-
-            _swimCoroutine = StartCoroutine(SwimRoutineResume(_savedIsWaiting, _savedWaitTimeRemaining));
-
             _hasSavedState = false;
         }
 
         public void ClearSavedState()
         {
             _hasSavedState = false;
-        }
-
-        private void StartSwimmingInternal()
-        {
-            if (_swimCoroutine != null)
-            {
-                StopCoroutine(_swimCoroutine);
-            }
-            _swimCoroutine = StartCoroutine(SwimRoutine());
-        }
-
-        private void StopSwimmingInternal()
-        {
-            if (_swimCoroutine != null)
-            {
-                StopCoroutine(_swimCoroutine);
-                _swimCoroutine = null;
-            }
-
-            _isSwimming = false;
-            _isWaiting = false;
-
-            if (_movement != null)
-            {
-                _movement.StopMoving();
-            }
-        }
-
-        private IEnumerator SwimRoutine()
-        {
-            _isSwimming = true;
-            _isWaiting = false;
-
-            while (_isSwimming && gameObject.activeSelf)
-            {
-                // Move toward current target
-                _movement.MoveTo(_currentTarget);
-
-                // Wait until we reach the target
-                while (_isSwimming && gameObject.activeSelf)
-                {
-                    float distance = Vector2.Distance(transform.position, _currentTarget);
-                    if (distance < _arrivalDistance)
-                    {
-                        break;
-                    }
-                    yield return null;
-                }
-
-                if (!_isSwimming || !gameObject.activeSelf)
-                    yield break;
-
-                // Stop and wait
-                _movement.StopMoving();
-
-                _totalWaitTime = Random.Range(_waitTimeMin, _waitTimeMax);
-                _waitStartTime = Time.time;
-                _isWaiting = true;
-
-                yield return new WaitForSeconds(_totalWaitTime);
-
-                _isWaiting = false;
-
-                if (!_isSwimming || !gameObject.activeSelf)
-                    yield break;
-
-                // Pick new target on opposite side
-                _movingRight = !_movingRight;
-                _currentTarget = CalculateNextTarget();
-            }
-        }
-
-        private IEnumerator SwimRoutineResume(bool wasWaiting, float waitTimeRemaining)
-        {
-            _isSwimming = true;
-
-            // If we were waiting, finish the wait
-            if (wasWaiting && waitTimeRemaining > 0)
-            {
-                _isWaiting = true;
-                _totalWaitTime = waitTimeRemaining;
-                _waitStartTime = Time.time;
-
-                yield return new WaitForSeconds(waitTimeRemaining);
-
-                _isWaiting = false;
-
-                if (!_isSwimming || !gameObject.activeSelf)
-                    yield break;
-
-                // Pick new target and continue
-                _movingRight = !_movingRight;
-                _currentTarget = CalculateNextTarget();
-            }
-
-            // Continue with normal swim loop
-            while (_isSwimming && gameObject.activeSelf)
-            {
-                _movement.MoveTo(_currentTarget);
-
-                while (_isSwimming && gameObject.activeSelf)
-                {
-                    float distance = Vector2.Distance(transform.position, _currentTarget);
-                    if (distance < _arrivalDistance)
-                    {
-                        break;
-                    }
-                    yield return null;
-                }
-
-                if (!_isSwimming || !gameObject.activeSelf)
-                    yield break;
-
-                _movement.StopMoving();
-
-                _totalWaitTime = Random.Range(_waitTimeMin, _waitTimeMax);
-                _waitStartTime = Time.time;
-                _isWaiting = true;
-
-                yield return new WaitForSeconds(_totalWaitTime);
-
-                _isWaiting = false;
-
-                if (!_isSwimming || !gameObject.activeSelf)
-                    yield break;
-
-                _movingRight = !_movingRight;
-                _currentTarget = CalculateNextTarget();
-            }
-        }
-
-        private Vector3 CalculateNextTarget()
-        {
-            float targetX = _movingRight ? _boundMaxX : _boundMinX;
-            float targetY = transform.position.y + Random.Range(-_yVariation, _yVariation);
-            targetY = Mathf.Clamp(targetY, _boundMinY, _boundMaxY);
-            float targetZ = transform.position.z;
-
-            return new Vector3(targetX, targetY, targetZ);
+            _hasSimulationState = false;
         }
 
         protected virtual void OnDisable()
         {
-            StopSwimmingInternal();
+            StopBehavior();
         }
     }
 }
