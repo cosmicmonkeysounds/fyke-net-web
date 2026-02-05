@@ -1,5 +1,6 @@
 using UnityEngine;
 using Creatures;
+using Score;
 
 namespace Hook
 {
@@ -454,6 +455,12 @@ namespace Hook
 
             Debug.Log($"Caught eel: {eel.name}!");
             OnEelCaught?.Invoke(eel);
+
+            // Increment global score
+            if (GlobalScoreManager.Instance != null)
+            {
+                GlobalScoreManager.Instance.AddScore(1);
+            }
 
             // Deactivate the caught eel
             eel.gameObject.SetActive(false);
