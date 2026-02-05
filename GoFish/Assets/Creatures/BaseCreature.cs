@@ -224,6 +224,9 @@ namespace Creatures
                         // Move partially toward target
                         Vector3 direction = (_currentTarget - _simulatedPosition).normalized;
                         _simulatedPosition += direction * _moveSpeed * timeRemaining;
+                        // Clamp to bounds
+                        _simulatedPosition.x = Mathf.Clamp(_simulatedPosition.x, _boundMinX, _boundMaxX);
+                        _simulatedPosition.y = Mathf.Clamp(_simulatedPosition.y, _boundMinY, _boundMaxY);
                         _currentProgressX = _simulatedPosition.x;
                         return;
                     }
@@ -239,6 +242,9 @@ namespace Creatures
             float moveDistance = totalDistance * progressAmount;
 
             float targetX = _currentProgressX + (moveDistance * direction);
+            // Clamp target X to swimming bounds
+            targetX = Mathf.Clamp(targetX, _boundMinX, _boundMaxX);
+
             float targetY = _simulatedPosition.y + _behaviorConfig.GetRandomYVariation();
             targetY = Mathf.Clamp(targetY, _boundMinY, _boundMaxY);
 
@@ -270,6 +276,7 @@ namespace Creatures
             }
 
             Vector3 evadeTarget = transform.position + awayDir * distance;
+            evadeTarget.x = Mathf.Clamp(evadeTarget.x, _boundMinX, _boundMaxX);
             evadeTarget.y = Mathf.Clamp(evadeTarget.y, _boundMinY, _boundMaxY);
 
             StartCoroutine(EvadeRoutine(evadeTarget));

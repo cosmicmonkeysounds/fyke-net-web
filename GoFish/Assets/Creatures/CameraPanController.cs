@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 namespace Creatures
@@ -27,6 +28,7 @@ namespace Creatures
         private float _minY;
         private float _maxY;
         private float _playAreaZ;
+        private bool _boundsInitialized;
 
         public float MinY => _minY;
         public float MaxY => _maxY;
@@ -42,6 +44,8 @@ namespace Creatures
             {
                 if (_camera == null) return 10f;
 
+                EnsurePlayAreaZ();
+
                 if (_camera.orthographic)
                 {
                     return _camera.orthographicSize * 2f;
@@ -49,10 +53,60 @@ namespace Creatures
                 else
                 {
                     // Perspective: calculate visible height at play area Z
-                    float distance = _playAreaZ - _camera.transform.position.z;
+                    // Distance should be positive (camera at negative Z looking at positive Z)
+                    float distance = Mathf.Abs(_playAreaZ - _camera.transform.position.z);
+                    if (distance < 0.01f) distance = 10f; // Safety fallback
+
                     float halfFovRad = _camera.fieldOfView * 0.5f * Mathf.Deg2Rad;
                     return 2f * distance * Mathf.Tan(halfFovRad);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Get the visible width at the play area's Z depth.
+        /// </summary>
+        public float CameraWidth
+        {
+            get
+            {
+                if (_camera == null) return 10f;
+                return CameraHeight * _camera.aspect;
+            }
+        }
+
+        /// <summary>
+        /// Get the left edge of the camera view at the play area Z depth.
+        /// </summary>
+        public float CameraLeftEdge
+        {
+            get
+            {
+                EnsurePlayAreaZ();
+                return _camera != null ? _camera.transform.position.x - CameraWidth / 2f : -5f;
+            }
+        }
+
+        /// <summary>
+        /// Get the right edge of the camera view at the play area Z depth.
+        /// </summary>
+        public float CameraRightEdge
+        {
+            get
+            {
+                EnsurePlayAreaZ();
+                return _camera != null ? _camera.transform.position.x + CameraWidth / 2f : 5f;
+            }
+        }
+
+        /// <summary>
+        /// Ensure _playAreaZ is set for camera calculations.
+        /// </summary>
+        private void EnsurePlayAreaZ()
+        {
+            if (_playAreaZ == 0f && _playAreaSprite != null)
+            {
+                _playAreaZ = _playAreaSprite.transform.position.z;
             }
         }
 
@@ -67,23 +121,27 @@ namespace Creatures
 
         private void Start()
         {
-            // Calculate bounds after Start so sprite positions are finalized
-            CalculateBounds();
-
-            // Clamp initial camera position to bounds
-            Vector3 pos = transform.position;
-            pos.y = Mathf.Clamp(pos.y, _minY, _maxY);
-            transform.position = pos;
-
-            Debug.Log($"CameraPanController: playAreaZ={_playAreaZ}, cameraZ={_camera.transform.position.z}, " +
-                      $"distance={_playAreaZ - _camera.transform.position.z}, FOV={_camera.fieldOfView}, " +
-                      $"cameraHeight={CameraHeight}, minY={_minY}, maxY={_maxY}, " +
-                      $"spriteMin={_playAreaSprite.bounds.min.y}, spriteMax={_playAreaSprite.bounds.max.y}");
+            // Wait a frame to ensure all transforms are finalized
+            StartCoroutine(InitializeBoundsDelayed());
 
             if (_lockCursor)
             {
                 Cursor.lockState = CursorLockMode.Confined;
             }
+        }
+
+        private IEnumerator InitializeBoundsDelayed()
+        {
+            // Wait one frame for all transforms to finalize
+            yield return null;
+
+            CalculateBounds();
+            _boundsInitialized = true;
+
+            // Clamp initial camera position to bounds
+            Vector3 pos = transform.position;
+            pos.y = Mathf.Clamp(pos.y, _minY, _maxY);
+            transform.position = pos;
         }
 
         /// <summary>
@@ -100,18 +158,31 @@ namespace Creatures
                 return;
             }
 
+            if (_camera == null)
+            {
+                Debug.LogWarning("CameraPanController: No camera found, using defaults.");
+                _minY = -50f;
+                _maxY = 50f;
+                _playAreaZ = 0f;
+                return;
+            }
+
             // Get play area Z for perspective calculations
             _playAreaZ = _playAreaSprite.transform.position.z;
 
             Bounds spriteBounds = _playAreaSprite.bounds;
 
-            // Camera bounds are inset by half the camera height so the camera stays within the sprite
-            float halfCameraHeight = CameraHeight / 2f;
+            // Get visible height at the play area's Z depth
+            float cameraHeight = CameraHeight;
+            float halfCameraHeight = cameraHeight / 2f;
 
+            // Camera center Y bounds: camera must stay inside so the view doesn't exceed sprite
+            // When camera.y = _minY, bottom of camera view = spriteBounds.min.y + _bottomMargin
+            // When camera.y = _maxY, top of camera view = spriteBounds.max.y - _topMargin
             _minY = spriteBounds.min.y + halfCameraHeight + _bottomMargin;
             _maxY = spriteBounds.max.y - halfCameraHeight - _topMargin;
 
-            // Ensure min doesn't exceed max
+            // Ensure min doesn't exceed max (sprite smaller than camera view)
             if (_minY > _maxY)
             {
                 float center = (spriteBounds.min.y + spriteBounds.max.y) / 2f;
@@ -120,8 +191,11 @@ namespace Creatures
             }
         }
 
-        private void Update()
+        private void LateUpdate()
         {
+            // Don't pan until bounds are initialized
+            if (!_boundsInitialized) return;
+
             float panDirection = CalculatePanDirection();
 
             if (Mathf.Abs(panDirection) > 0.001f)
@@ -171,6 +245,23 @@ namespace Creatures
             }
         }
 
+        private void OnValidate()
+        {
+            // Recalculate bounds when margins change in editor
+            if (Application.isPlaying && _boundsInitialized)
+            {
+                CalculateBounds();
+            }
+        }
+
+        /// <summary>
+        /// Force recalculation of bounds. Call this if the play area sprite changes at runtime.
+        /// </summary>
+        public void RefreshBounds()
+        {
+            CalculateBounds();
+        }
+
         private void OnDrawGizmosSelected()
         {
             if (_playAreaSprite == null) return;
@@ -184,20 +275,53 @@ namespace Creatures
                 CalculateBounds();
             }
 
-            // Draw camera Y bounds
+            Bounds spriteBounds = _playAreaSprite.bounds;
+
+            // Draw sprite bounds (green)
+            Gizmos.color = Color.green;
+            Gizmos.DrawWireCube(spriteBounds.center, spriteBounds.size);
+
+            // Draw camera Y bounds (cyan) - the range the camera center can move in
             Gizmos.color = Color.cyan;
             float centerY = (_minY + _maxY) / 2f;
             float height = _maxY - _minY;
             Vector3 center = new Vector3(transform.position.x, centerY, _playAreaZ);
             Gizmos.DrawWireCube(center, new Vector3(1f, height, 0.1f));
 
-            // Draw current camera view at play area Z
+            // Draw horizontal lines at min/max camera Y positions
+            Gizmos.color = Color.red;
+            float lineWidth = 5f;
+            Gizmos.DrawLine(
+                new Vector3(transform.position.x - lineWidth, _minY, _playAreaZ),
+                new Vector3(transform.position.x + lineWidth, _minY, _playAreaZ)
+            );
+            Gizmos.DrawLine(
+                new Vector3(transform.position.x - lineWidth, _maxY, _playAreaZ),
+                new Vector3(transform.position.x + lineWidth, _maxY, _playAreaZ)
+            );
+
+            // Draw current camera view at play area Z (yellow)
             if (_camera != null)
             {
                 Gizmos.color = Color.yellow;
                 float viewHeight = CameraHeight;
                 Vector3 viewCenter = new Vector3(transform.position.x, transform.position.y, _playAreaZ);
                 Gizmos.DrawWireCube(viewCenter, new Vector3(2f, viewHeight, 0.1f));
+
+                // Draw lines showing where camera view bottom/top would be at min/max positions
+                Gizmos.color = new Color(1f, 0.5f, 0f, 0.7f); // Orange
+                float halfViewHeight = viewHeight / 2f;
+
+                // At _minY, bottom of camera view
+                Gizmos.DrawLine(
+                    new Vector3(transform.position.x - lineWidth * 0.5f, _minY - halfViewHeight, _playAreaZ),
+                    new Vector3(transform.position.x + lineWidth * 0.5f, _minY - halfViewHeight, _playAreaZ)
+                );
+                // At _maxY, top of camera view
+                Gizmos.DrawLine(
+                    new Vector3(transform.position.x - lineWidth * 0.5f, _maxY + halfViewHeight, _playAreaZ),
+                    new Vector3(transform.position.x + lineWidth * 0.5f, _maxY + halfViewHeight, _playAreaZ)
+                );
             }
         }
     }
