@@ -675,9 +675,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _playAreaSprite: {fileID: 534629020}
+  _hookTransform: {fileID: 971960888}
   _topMargin: -13
   _bottomMargin: 0
-  _waterLineOffset: 1.24
+  _waterLineOffset: -0.41
   _maxPanSpeed: 10
   _edgeZonePercent: 0.25
   _lockCursor: 1

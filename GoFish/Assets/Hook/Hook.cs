@@ -300,33 +300,36 @@ namespace Hook
 
         private void ConstrainHookedEel()
         {
-            if (_hookedPoint == null) return;
+            if (_hookedPoint == null || _camera == null) return;
 
-            // Snap the hook point toward the mouse anchor position (quick interpolation)
-            Vector3 anchorPos = _mouseAnchor != null ? _mouseAnchor.position : transform.position;
+            // The hook point on the fish should visually align with the hook on screen
+            // Account for perspective parallax by projecting through screen space
 
-            // Calculate the offset from hook point to eel center
-            Vector3 hookPointToEel = _hookedEel.transform.position - _hookedPoint.position;
-
-            // Lerp the hook point toward the anchor (use X-Y only, preserve eel's Z)
-            Vector3 currentHookPointPos = _hookedPoint.position;
-            Vector3 targetPos = new Vector3(anchorPos.x, anchorPos.y, currentHookPointPos.z);
-
-            Vector3 newHookPointPos = Vector3.Lerp(currentHookPointPos, targetPos, _hookPointSnapSpeed * Time.deltaTime);
-
-            // Move the eel so its hook point is at the new position
-            Vector3 newEelPos = newHookPointPos + hookPointToEel;
-
-            // Constrain eel to max distance from hook (X-Y only)
             Vector3 hookPos = transform.position;
-            Vector2 toEelXY = new Vector2(newEelPos.x - hookPos.x, newEelPos.y - hookPos.y);
+            float eelZ = _hookedEel.transform.position.z;
 
-            if (toEelXY.magnitude > _hookedEelMaxDistance)
-            {
-                Vector2 constrainedXY = toEelXY.normalized * _hookedEelMaxDistance;
-                newEelPos.x = hookPos.x + constrainedXY.x;
-                newEelPos.y = hookPos.y + constrainedXY.y;
-            }
+            // Convert hook position to screen space
+            Vector3 hookScreenPos = _camera.WorldToScreenPoint(hookPos);
+
+            // Project that screen position to the eel's Z depth
+            // This accounts for perspective parallax
+            Vector3 targetScreenPos = new Vector3(hookScreenPos.x, hookScreenPos.y, Mathf.Abs(_camera.transform.position.z - eelZ));
+            Vector3 targetWorldPos = _camera.ScreenToWorldPoint(targetScreenPos);
+
+            // Calculate the offset from hook point to eel center (local to the eel)
+            Vector3 hookPointLocalOffset = _hookedEel.transform.InverseTransformPoint(_hookedPoint.position);
+
+            // Position the eel so its hook point is at the target world position
+            // Account for the hook point's local offset and any scale differences
+            Vector3 hookPointWorldOffset = _hookedEel.transform.TransformVector(hookPointLocalOffset);
+            Vector3 newEelPos = targetWorldPos - hookPointWorldOffset + _hookedEel.transform.position - _hookedPoint.position;
+
+            // Simpler approach: just offset the eel by how far the hook point needs to move
+            Vector3 hookPointToTarget = targetWorldPos - _hookedPoint.position;
+            newEelPos = _hookedEel.transform.position + hookPointToTarget;
+
+            // Preserve the eel's Z depth
+            newEelPos.z = eelZ;
 
             _hookedEel.transform.position = newEelPos;
 
@@ -397,9 +400,13 @@ namespace Hook
                 _hookedPoint = eel.transform;
             }
 
-            // Immediately snap hook to the hook point position (X-Y only, preserve hook Z)
-            Vector3 snapPos = _hookedPoint.position;
+            // Snap hook to visually align with the hook point (accounting for perspective)
+            // Project hook point's screen position to the hook's Z depth
+            Vector3 hookPointScreenPos = _camera.WorldToScreenPoint(_hookedPoint.position);
+            Vector3 snapScreenPos = new Vector3(hookPointScreenPos.x, hookPointScreenPos.y, Mathf.Abs(_camera.transform.position.z - _initialZ));
+            Vector3 snapPos = _camera.ScreenToWorldPoint(snapScreenPos);
             snapPos.z = _initialZ;
+
             transform.position = snapPos;
             _rb.position = snapPos;
 

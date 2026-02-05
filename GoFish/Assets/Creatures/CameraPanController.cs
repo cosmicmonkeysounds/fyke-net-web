@@ -4,14 +4,17 @@ using UnityEngine;
 namespace Creatures
 {
     /// <summary>
-    /// Controls vertical camera panning based on cursor position.
-    /// When cursor is in top/bottom 25% of screen, camera pans in that direction.
+    /// Controls vertical camera panning based on hook position.
+    /// When hook is in top/bottom 25% of screen, camera pans in that direction.
     /// Bounds are derived from a reference sprite.
     /// </summary>
     public class CameraPanController : MonoBehaviour
     {
         [Header("Play Area Reference")]
         [SerializeField] private SpriteRenderer _playAreaSprite;
+
+        [Header("Hook Reference")]
+        [SerializeField] private Transform _hookTransform;
 
         [Header("Bound Margins")]
         [SerializeField] private float _topMargin = 0f;
@@ -224,14 +227,18 @@ namespace Creatures
         }
 
         /// <summary>
-        /// Returns -1 to 1 based on cursor position in edge zones.
+        /// Returns -1 to 1 based on hook position in edge zones.
         /// 0 = middle zone (no pan), positive = up, negative = down.
         /// </summary>
         private float CalculatePanDirection()
         {
-            float mouseY = Input.mousePosition.y;
+            if (_hookTransform == null || _camera == null) return 0f;
+
+            // Convert hook world position to screen position
+            Vector3 hookScreenPos = _camera.WorldToScreenPoint(_hookTransform.position);
+            float hookScreenY = hookScreenPos.y;
             float screenHeight = Screen.height;
-            float normalizedY = mouseY / screenHeight;
+            float normalizedY = hookScreenY / screenHeight;
 
             float edgeSize = _edgeZonePercent;
 
