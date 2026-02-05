@@ -17,6 +17,9 @@ namespace Creatures
         [SerializeField] private float _topMargin = 0f;
         [SerializeField] private float _bottomMargin = 0f;
 
+        [Header("Water Line")]
+        [SerializeField] private float _waterLineOffset = 0f;
+
         [Header("Panning Settings")]
         [SerializeField] private float _maxPanSpeed = 10f;
         [SerializeField] private float _edgeZonePercent = 0.25f;
@@ -34,6 +37,19 @@ namespace Creatures
         public float MaxY => _maxY;
         public float CameraY => transform.position.y;
         public SpriteRenderer PlayAreaSprite => _playAreaSprite;
+
+        /// <summary>
+        /// The Y position of the water line (top of play area + offset).
+        /// Eels caught above this line are considered successfully caught.
+        /// </summary>
+        public float WaterLineY
+        {
+            get
+            {
+                if (_playAreaSprite == null) return 0f;
+                return _playAreaSprite.bounds.max.y + _waterLineOffset;
+            }
+        }
 
         /// <summary>
         /// Get the visible height at the play area's Z depth.
@@ -280,6 +296,14 @@ namespace Creatures
             // Draw sprite bounds (green)
             Gizmos.color = Color.green;
             Gizmos.DrawWireCube(spriteBounds.center, spriteBounds.size);
+
+            // Draw water line (blue)
+            Gizmos.color = Color.blue;
+            float waterY = spriteBounds.max.y + _waterLineOffset;
+            Gizmos.DrawLine(
+                new Vector3(spriteBounds.min.x, waterY, _playAreaZ),
+                new Vector3(spriteBounds.max.x, waterY, _playAreaZ)
+            );
 
             // Draw camera Y bounds (cyan) - the range the camera center can move in
             Gizmos.color = Color.cyan;

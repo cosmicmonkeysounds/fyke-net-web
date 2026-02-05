@@ -13,6 +13,42 @@ namespace Creatures
         [SerializeField] private float _eelWobbleAmplitude = 0.8f;
         [SerializeField] private float _eelWobbleFrequency = 2f;
 
+        [Header("Hook Points")]
+        [SerializeField] private Transform[] _hookPoints;
+
+        /// <summary>
+        /// Get the hook point nearest to the given world position.
+        /// Returns the eel's transform if no hook points are defined.
+        /// </summary>
+        public Transform GetNearestHookPoint(Vector3 position)
+        {
+            if (_hookPoints == null || _hookPoints.Length == 0)
+            {
+                return transform;
+            }
+
+            Transform nearest = _hookPoints[0];
+            float nearestDist = float.MaxValue;
+
+            foreach (var point in _hookPoints)
+            {
+                if (point == null) continue;
+
+                // Use X-Y distance only (ignore Z for depth)
+                Vector2 pointXY = new Vector2(point.position.x, point.position.y);
+                Vector2 posXY = new Vector2(position.x, position.y);
+                float dist = Vector2.Distance(pointXY, posXY);
+
+                if (dist < nearestDist)
+                {
+                    nearestDist = dist;
+                    nearest = point;
+                }
+            }
+
+            return nearest ?? transform;
+        }
+
         protected override void Awake()
         {
             base.Awake();

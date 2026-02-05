@@ -246,7 +246,7 @@ SpriteRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 455201142}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 0
   m_ReceiveShadows: 0
   m_DynamicOccludee: 1
@@ -677,6 +677,7 @@ MonoBehaviour:
   _playAreaSprite: {fileID: 534629020}
   _topMargin: -13
   _bottomMargin: 0
+  _waterLineOffset: 1.24
   _maxPanSpeed: 10
   _edgeZonePercent: 0.25
   _lockCursor: 1
@@ -722,14 +723,16 @@ MonoBehaviour:
   _ballSprites:
     inactiveSprite: {fileID: 21300000, guid: a5fa892a07f63430090eab11df64ca76, type: 3}
     activeSprite: {fileID: 21300000, guid: a5fa892a07f63430090eab11df64ca76, type: 3}
-  _followSpeed: 10
-  _catchingFollowSpeed: 8
-  _reelingFollowSpeed: 5
+  _followSpeed: 15
+  _catchingFollowSpeed: 12
+  _reelingFollowSpeed: 8
+  _boundaryPushback: 0.5
   _cameraController: {fileID: 963194229}
-  _surfaceY: 0
   _eelTag: Eel
+  _catchRadius: 0.5
   _hookedEelMaxDistance: 1.5
   _eelPullStrength: 0.5
+  _hookPointSnapSpeed: 25
 --- !u!4 &971960888
 Transform:
   m_ObjectHideFlags: 0
@@ -741,7 +744,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -6.7965794, y: 2.69, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 1850517349}
   - {fileID: 1859006799}
@@ -1050,7 +1053,7 @@ Transform:
   m_GameObject: {fileID: 1575171119}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: -0.372, y: 0.476, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1096,7 +1099,7 @@ SpriteRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1850517348}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 0
   m_ReceiveShadows: 0
   m_DynamicOccludee: 1
@@ -1180,7 +1183,7 @@ SpriteRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1859006798}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 0
   m_ReceiveShadows: 0
   m_DynamicOccludee: 1

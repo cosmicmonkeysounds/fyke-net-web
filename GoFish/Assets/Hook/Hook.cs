@@ -57,16 +57,26 @@ namespace Hook
 
         [Header("Catching")]
         [SerializeField] private string _eelTag = "Eel";
+        [SerializeField] private float _catchRadius = 0.5f;
         [SerializeField] private float _hookedEelMaxDistance = 1.5f;
         [SerializeField] private float _eelPullStrength = 0.5f;
+        [SerializeField] private float _hookPointSnapSpeed = 25f;
 
         private Rigidbody2D _rb;
         private Camera _camera;
         private HookMode _currentMode = HookMode.Inactive;
         private bool _fishingModeActive;
 
+        // Initial transform state
+        private float _initialZ;
+        private Vector3 _initialScale;
+
         // Hooked eel state
         private BaseCreature _hookedEel;
+        private Transform _hookedPoint;
+
+        // Cached for overlap checks
+        private static readonly Collider2D[] _overlapResults = new Collider2D[10];
 
         /// <summary>
         /// Current hook mode.
@@ -112,6 +122,10 @@ namespace Hook
             _rb.constraints = RigidbodyConstraints2D.FreezeRotation;
 
             _camera = Camera.main;
+
+            // Store initial depth and scale for reference
+            _initialZ = transform.position.z;
+            _initialScale = transform.localScale;
         }
 
         private void Start()
@@ -174,9 +188,36 @@ namespace Hook
             // Move hook toward mouse position
             MoveHookTowardMouse();
 
-            if (_currentMode == HookMode.Reeling)
+            // Check for eel catches using manual overlap (more reliable than physics callbacks)
+            if (_currentMode == HookMode.Catching)
+            {
+                CheckForEelCatch();
+            }
+            else if (_currentMode == HookMode.Reeling)
             {
                 CheckHookedEelState();
+            }
+        }
+
+        private void CheckForEelCatch()
+        {
+            if (_hookedEel != null) return;
+
+            // Use overlap circle to find eels (ignores Z depth, non-allocating)
+            int hitCount = Physics2D.OverlapCircleNonAlloc(transform.position, _catchRadius, _overlapResults);
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                var hit = _overlapResults[i];
+                if (hit.CompareTag(_eelTag))
+                {
+                    BaseCreature eel = hit.GetComponent<BaseCreature>();
+                    if (eel != null)
+                    {
+                        HookEel(eel);
+                        return;
+                    }
+                }
             }
         }
 
@@ -238,6 +279,9 @@ namespace Hook
             newPos.x = Mathf.Clamp(newPos.x, minX, maxX);
             newPos.y = Mathf.Clamp(newPos.y, minY, maxY);
 
+            // Preserve initial Z depth
+            newPos.z = _initialZ;
+
             // Update position directly (kinematic rigidbody)
             transform.position = newPos;
             _rb.position = newPos;
@@ -255,23 +299,40 @@ namespace Hook
 
         private void ConstrainHookedEel()
         {
-            // The eel stays attached to the hook but can pull in its swimming direction
+            if (_hookedPoint == null) return;
+
+            // Snap the hook point toward the mouse anchor position (quick interpolation)
+            Vector3 anchorPos = _mouseAnchor != null ? _mouseAnchor.position : transform.position;
+
+            // Calculate the offset from hook point to eel center
+            Vector3 hookPointToEel = _hookedEel.transform.position - _hookedPoint.position;
+
+            // Lerp the hook point toward the anchor (use X-Y only, preserve eel's Z)
+            Vector3 currentHookPointPos = _hookedPoint.position;
+            Vector3 targetPos = new Vector3(anchorPos.x, anchorPos.y, currentHookPointPos.z);
+
+            Vector3 newHookPointPos = Vector3.Lerp(currentHookPointPos, targetPos, _hookPointSnapSpeed * Time.deltaTime);
+
+            // Move the eel so its hook point is at the new position
+            Vector3 newEelPos = newHookPointPos + hookPointToEel;
+
+            // Constrain eel to max distance from hook (X-Y only)
             Vector3 hookPos = transform.position;
-            Vector3 eelPos = _hookedEel.transform.position;
+            Vector2 toEelXY = new Vector2(newEelPos.x - hookPos.x, newEelPos.y - hookPos.y);
 
-            Vector3 toEel = eelPos - hookPos;
-
-            if (toEel.magnitude > _hookedEelMaxDistance)
+            if (toEelXY.magnitude > _hookedEelMaxDistance)
             {
-                // Constrain eel to max distance from hook
-                Vector3 constrainedPos = hookPos + toEel.normalized * _hookedEelMaxDistance;
-                _hookedEel.transform.position = constrainedPos;
+                Vector2 constrainedXY = toEelXY.normalized * _hookedEelMaxDistance;
+                newEelPos.x = hookPos.x + constrainedXY.x;
+                newEelPos.y = hookPos.y + constrainedXY.y;
+            }
 
-                // Also update the eel's rigidbody if it has one
-                if (_hookedEel.Movement != null && _hookedEel.Movement.Rigidbody != null)
-                {
-                    _hookedEel.Movement.Rigidbody.position = constrainedPos;
-                }
+            _hookedEel.transform.position = newEelPos;
+
+            // Also update the eel's rigidbody if it has one
+            if (_hookedEel.Movement != null && _hookedEel.Movement.Rigidbody != null)
+            {
+                _hookedEel.Movement.Rigidbody.position = newEelPos;
             }
         }
 
@@ -284,10 +345,10 @@ namespace Hook
             }
             else if (Input.GetMouseButtonUp(0))
             {
-                // Release hooked eel if we have one
+                // Release hooked eel if we have one (manual release, not forced escape)
                 if (_hookedEel != null)
                 {
-                    ReleaseEel(escaped: true);
+                    ReleaseEel(escaped: false);
                 }
 
                 // Return to idle mode
@@ -307,56 +368,39 @@ namespace Hook
         {
             if (_hookedEel == null) return;
 
-            GetCurrentBounds(out float minX, out float maxX, out _, out float maxY);
+            GetCurrentBounds(out float minX, out float maxX, out _, out _);
 
             // Check if eel reached X bounds (escaped)
             float eelX = _hookedEel.transform.position.x;
             if (eelX <= minX || eelX >= maxX)
             {
                 ReleaseEel(escaped: true);
-                return;
             }
 
-            // Check if hook reached surface (top of current view = caught!)
-            if (transform.position.y >= maxY - 0.5f)
-            {
-                CatchEel();
-            }
-        }
-
-        private void OnTriggerEnter2D(Collider2D other)
-        {
-            if (_currentMode != HookMode.Catching) return;
-            if (_hookedEel != null) return; // Already have one hooked
-
-            if (other.CompareTag(_eelTag))
-            {
-                BaseCreature eel = other.GetComponent<BaseCreature>();
-                if (eel != null)
-                {
-                    HookEel(eel);
-                }
-            }
-        }
-
-        private void OnCollisionEnter2D(Collision2D collision)
-        {
-            if (_currentMode != HookMode.Catching) return;
-            if (_hookedEel != null) return;
-
-            if (collision.gameObject.CompareTag(_eelTag))
-            {
-                BaseCreature eel = collision.gameObject.GetComponent<BaseCreature>();
-                if (eel != null)
-                {
-                    HookEel(eel);
-                }
-            }
+            // Player must manually release above water line to catch
+            // (handled in ReleaseEel when mouse button is released)
         }
 
         private void HookEel(BaseCreature eel)
         {
             _hookedEel = eel;
+
+            // Find the nearest hook point on the eel
+            Vector3 hookPos = _mouseAnchor != null ? _mouseAnchor.position : transform.position;
+            if (eel is Eel eelComponent)
+            {
+                _hookedPoint = eelComponent.GetNearestHookPoint(hookPos);
+            }
+            else
+            {
+                _hookedPoint = eel.transform;
+            }
+
+            // Immediately snap hook to the hook point position (X-Y only, preserve hook Z)
+            Vector3 snapPos = _hookedPoint.position;
+            snapPos.z = _initialZ;
+            transform.position = snapPos;
+            _rb.position = snapPos;
 
             // Switch to reeling mode
             SetMode(HookMode.Reeling);
@@ -372,19 +416,29 @@ namespace Hook
         {
             if (_hookedEel == null) return;
 
+            // Check if above water line (only counts if player manually released)
+            float waterLineY = _cameraController != null ? _cameraController.WaterLineY : 0f;
+            bool aboveWaterLine = transform.position.y >= waterLineY;
+
+            // If player manually released above water line, it's a catch!
+            if (!escaped && aboveWaterLine)
+            {
+                CatchEel();
+                return;
+            }
+
+            // Otherwise, eel escapes
             BaseCreature eel = _hookedEel;
             _hookedEel = null;
+            _hookedPoint = null;
 
             // Return to idle mode (or catching if still holding click)
             SetMode(Input.GetMouseButton(0) ? HookMode.Catching : HookMode.Idle);
 
-            if (escaped)
-            {
-                // Eel escapes - make it evade away from hook
-                eel.Evade(transform.position, 5f);
-                Debug.Log($"Eel escaped: {eel.name}");
-                OnEelEscaped?.Invoke(eel);
-            }
+            // Eel escapes - make it evade away from hook
+            eel.Evade(transform.position, 5f);
+            Debug.Log($"Eel escaped: {eel.name}");
+            OnEelEscaped?.Invoke(eel);
         }
 
         private void CatchEel()
@@ -393,6 +447,7 @@ namespace Hook
 
             BaseCreature eel = _hookedEel;
             _hookedEel = null;
+            _hookedPoint = null;
 
             // Return to idle mode
             SetMode(HookMode.Idle);
@@ -480,6 +535,10 @@ namespace Hook
 
         private void OnDrawGizmosSelected()
         {
+            // Draw catch radius
+            Gizmos.color = Color.red;
+            Gizmos.DrawWireSphere(transform.position, _catchRadius);
+
             // Draw line anchor position
             if (_lineAnchor != null)
             {
