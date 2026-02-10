@@ -1,69 +1,93 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Line2 } from 'three/examples/jsm/lines/Line2.js';
-import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
-import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
-import { Vector3 } from 'three';
-import { Line } from '@react-three/drei';
+import { Vector3, BufferGeometry, LineBasicMaterial, Line as ThreeLine, Float32BufferAttribute } from 'three';
 import { HookMode } from '../types';
 import { GAME_CONFIG } from '../constants';
 
 interface FishingLineProps {
-  hookPositionRef: React.MutableRefObject<Vector3>;
+  lineAnchorRef: React.MutableRefObject<Vector3>;
   hookModeRef: React.MutableRefObject<HookMode>;
 }
 
-export function FishingLine({ hookPositionRef, hookModeRef }: FishingLineProps) {
+export function FishingLine({ lineAnchorRef, hookModeRef }: FishingLineProps) {
+  const lineRef = useRef<ThreeLine>(null);
   const timeRef = useRef(0);
-  const pointsRef = useRef<[number, number, number][]>([[0, 5, 0], [0, 0, 0]]);
+
+  // Create geometry once
+  const geometry = useMemo(() => {
+    const geo = new BufferGeometry();
+    // Pre-allocate for max segments
+    const positions = new Float32Array(20 * 3);
+    geo.setAttribute('position', new Float32BufferAttribute(positions, 3));
+    return geo;
+  }, []);
+
+  const material = useMemo(() => {
+    return new LineBasicMaterial({ color: '#222222', transparent: true, opacity: 0.8 });
+  }, []);
 
   useFrame((_, delta) => {
+    if (!lineRef.current) return;
+
     timeRef.current += delta;
 
-    const hookPosition = hookPositionRef.current;
+    const anchorPos = lineAnchorRef.current;
     const isSurface = hookModeRef.current === HookMode.SURFACE;
 
-    const startY = GAME_CONFIG.waterLineY + 10;
-    const startX = hookPosition.x * 0.3;
+    // Line starts from off-screen top
+    const startY = GAME_CONFIG.waterLineY + 12;
+    const startX = anchorPos.x * 0.2;
+
+    const positionAttr = geometry.getAttribute('position');
+    const positions = positionAttr.array as Float32Array;
 
     if (isSurface) {
-      pointsRef.current = [
-        [startX, startY, 0],
-        [hookPosition.x, hookPosition.y + 0.2, 0],
-      ];
-    } else {
-      const segments = 12;
-      const newPoints: [number, number, number][] = [];
+      // Simple 2-point line for surface
+      positions[0] = startX;
+      positions[1] = startY;
+      positions[2] = 0;
 
-      const slack = 0.8;
-      const swayAmplitude = 0.06;
-      const swayFrequency = 0.8;
+      positions[3] = anchorPos.x;
+      positions[4] = anchorPos.y;
+      positions[5] = 0;
+
+      geometry.setDrawRange(0, 2);
+    } else {
+      // Catenary curve for underwater
+      const segments = 15;
+      const slack = 1.0;
+      const swayAmplitude = 0.05;
+      const swayFrequency = 0.6;
 
       for (let i = 0; i <= segments; i++) {
         const t = i / segments;
-        const x = startX + (hookPosition.x - startX) * t;
-        let y = startY + (hookPosition.y - startY) * t;
+        let x = startX + (anchorPos.x - startX) * t;
+        let y = startY + (anchorPos.y - startY) * t;
+
+        // Catenary sag
         y -= Math.sin(t * Math.PI) * slack;
 
-        const swayOffset = Math.sin(timeRef.current * swayFrequency + t * Math.PI * 3) *
-                          swayAmplitude * Math.sin(t * Math.PI);
+        // Subtle sway
+        const sway = Math.sin(timeRef.current * swayFrequency + t * Math.PI * 2) *
+                    swayAmplitude * Math.sin(t * Math.PI);
+        x += sway;
 
-        newPoints.push([x + swayOffset, y, 0]);
+        const idx = i * 3;
+        positions[idx] = x;
+        positions[idx + 1] = y;
+        positions[idx + 2] = 0;
       }
 
-      pointsRef.current = newPoints;
+      geometry.setDrawRange(0, segments + 1);
     }
+
+    positionAttr.needsUpdate = true;
+    geometry.computeBoundingSphere();
   });
 
   return (
-    <Line
-      points={pointsRef.current}
-      color="#333333"
-      lineWidth={1.5}
-      transparent
-      opacity={0.7}
-    />
+    <primitive ref={lineRef} object={new ThreeLine(geometry, material)} />
   );
 }

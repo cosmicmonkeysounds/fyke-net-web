@@ -1,8 +1,8 @@
 'use client';
 
-import { useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
-import { Group, Vector3, Raycaster, Plane, Sprite, SpriteMaterial } from 'three';
+import { useRef, useMemo } from 'react';
+import { useFrame, useThree, useLoader } from '@react-three/fiber';
+import { Group, Vector3, Raycaster, Plane, Sprite, SpriteMaterial, TextureLoader } from 'three';
 import { HookMode, GameState } from '../types';
 import { GAME_CONFIG } from '../constants';
 
@@ -12,6 +12,7 @@ interface HookProps {
   gameStateRef: React.MutableRefObject<GameState>;
   onPositionUpdate: (position: Vector3) => void;
   isMouseDownRef: React.MutableRefObject<boolean>;
+  lineAnchorRef: React.MutableRefObject<Vector3>;
 }
 
 // Reusable objects to avoid GC
@@ -19,9 +20,17 @@ const raycaster = new Raycaster();
 const groundPlane = new Plane(new Vector3(0, 0, 1), 0);
 const intersectPoint = new Vector3();
 
-export function Hook({ positionRef, modeRef, gameStateRef, onPositionUpdate, isMouseDownRef }: HookProps) {
+export function Hook({ positionRef, modeRef, gameStateRef, onPositionUpdate, isMouseDownRef, lineAnchorRef }: HookProps) {
   const groupRef = useRef<Group>(null);
   const { camera, pointer } = useThree();
+
+  // Load textures
+  const surfaceArrowTex = useLoader(TextureLoader, '/assets/SurfaceArrow@2x.png');
+  const hookWireTex = useLoader(TextureLoader, '/assets/HookWire@2x.png');
+  const hookActiveTex = useLoader(TextureLoader, '/assets/HookActive@2x.png');
+  const hookInactiveTex = useLoader(TextureLoader, '/assets/HookInactive@2x.png');
+  const ballActiveTex = useLoader(TextureLoader, '/assets/HookBallActive@2x.png');
+  const ballInactiveTex = useLoader(TextureLoader, '/assets/HookBallInactive@2x.png');
 
   useFrame((_, delta) => {
     if (!groupRef.current) return;
@@ -66,19 +75,30 @@ export function Hook({ positionRef, modeRef, gameStateRef, onPositionUpdate, isM
     // Update visual position
     groupRef.current.position.copy(position);
 
-    // Update sprite visibility based on mode
-    const surfaceSprite = groupRef.current.children[0];
-    const underwaterGroup = groupRef.current.children[1];
+    // Update line anchor position (at the ball)
+    lineAnchorRef.current.set(position.x, position.y + (isSurface ? 0 : 0.6), 0);
+
+    // Update visibility and textures
+    const surfaceSprite = groupRef.current.children[0] as Sprite;
+    const underwaterGroup = groupRef.current.children[1] as Group;
 
     if (surfaceSprite && underwaterGroup) {
       surfaceSprite.visible = isSurface;
       underwaterGroup.visible = !isSurface;
 
-      // Update colors based on active state
-      if (!isSurface && underwaterGroup.children.length >= 3) {
-        const lure = underwaterGroup.children[2] as Sprite;
-        if (lure.material) {
-          (lure.material as SpriteMaterial).color.set(isActive ? '#ffff00' : '#ff6600');
+      // Update hook textures based on active state
+      if (!isSurface) {
+        const wire = underwaterGroup.children[0] as Sprite;
+        const hook = underwaterGroup.children[1] as Sprite;
+        const ball = underwaterGroup.children[2] as Sprite;
+
+        if (hook?.material) {
+          (hook.material as SpriteMaterial).map = isActive ? hookActiveTex : hookInactiveTex;
+          (hook.material as SpriteMaterial).needsUpdate = true;
+        }
+        if (ball?.material) {
+          (ball.material as SpriteMaterial).map = isActive ? ballActiveTex : ballInactiveTex;
+          (ball.material as SpriteMaterial).needsUpdate = true;
         }
       }
     }
@@ -86,30 +106,27 @@ export function Hook({ positionRef, modeRef, gameStateRef, onPositionUpdate, isM
 
   return (
     <group ref={groupRef} position={[0, GAME_CONFIG.waterLineY, 0]}>
-      {/* Surface bobber */}
-      <sprite scale={[0.5, 0.5, 1]} visible={true}>
-        <spriteMaterial color="#ff4444" />
+      {/* Surface arrow */}
+      <sprite scale={[1.2, 1.2, 1]} visible={true}>
+        <spriteMaterial map={surfaceArrowTex} transparent />
       </sprite>
 
       {/* Underwater hook group */}
       <group visible={false}>
-        {/* Hook wire */}
-        <sprite position={[0, 0.4, 0]} scale={[0.15, 0.8, 1]}>
-          <spriteMaterial color="#666666" />
+        {/* Hook wire - connects ball to hook */}
+        <sprite position={[0, 0.1, 0]} scale={[0.3, 0.8, 1]}>
+          <spriteMaterial map={hookWireTex} transparent />
         </sprite>
 
         {/* Hook barb */}
-        <sprite position={[0.1, -0.1, 0]} scale={[0.3, 0.3, 1]}>
-          <spriteMaterial color="#888888" />
+        <sprite position={[0, -0.3, 0]} scale={[0.6, 0.6, 1]}>
+          <spriteMaterial map={hookInactiveTex} transparent />
         </sprite>
 
-        {/* Lure ball */}
-        <sprite position={[0, 0.8, 0]} scale={[0.25, 0.25, 1]}>
-          <spriteMaterial color="#ff6600" />
+        {/* Ball at top (line connects here) */}
+        <sprite position={[0, 0.6, 0]} scale={[0.4, 0.4, 1]}>
+          <spriteMaterial map={ballInactiveTex} transparent />
         </sprite>
-
-        {/* Catching radius indicator - shown conditionally in useFrame would be complex,
-            so we'll just make it always semi-visible when underwater catching */}
       </group>
     </group>
   );

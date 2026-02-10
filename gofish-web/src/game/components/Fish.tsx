@@ -29,6 +29,7 @@ export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate 
     waitUntil: 0,
     movingRight: fish.facingRight,
     initialized: false,
+    wasHooked: false,
   });
 
   const config: FishConfig = fish.type === 'eel' ? EEL_CONFIG : MINNOW_CONFIG;
@@ -60,14 +61,29 @@ export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate 
       );
     }
 
-    // If hooked, just follow the hook
+    // If hooked, snap to hook position
     if (fish.isHooked) {
+      const hookPos = hookPositionRef.current;
+
+      // Quick snap to hook Z when first hooked
+      if (!behavior.wasHooked) {
+        behavior.wasHooked = true;
+        fish.position.z = 0; // Snap to hook's Z plane immediately
+      }
+
+      // Follow hook position
+      fish.position.x = hookPos.x + fish.hookPointOffset.x;
+      fish.position.y = hookPos.y - 0.5;
+
       spriteRef.current.position.set(
         fish.position.x,
         fish.position.y,
         fish.position.z
       );
       return;
+    } else {
+      // Reset hooked state if released
+      behavior.wasHooked = false;
     }
 
     const bounds = {
@@ -149,7 +165,7 @@ export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate 
       <spriteMaterial
         map={texture}
         transparent
-        opacity={fish.isHooked ? 0.8 : 1}
+        opacity={fish.isHooked ? 0.9 : 1}
       />
     </sprite>
   );

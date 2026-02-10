@@ -21,6 +21,12 @@ function TexturePreloader() {
     '/assets/BGMinnow@2x.png',
     '/assets/BGWater@2x.png',
     '/assets/BGSky@2x.png',
+    '/assets/SurfaceArrow@2x.png',
+    '/assets/HookWire@2x.png',
+    '/assets/HookActive@2x.png',
+    '/assets/HookInactive@2x.png',
+    '/assets/HookBallActive@2x.png',
+    '/assets/HookBallInactive@2x.png',
   ]);
   return null;
 }
@@ -51,31 +57,13 @@ function CameraController({ hookPositionRef, gameStateRef }: {
   return null;
 }
 
-function HookedFishUpdater({ hookedFishRef, hookPositionRef, getFishById }: {
-  hookedFishRef: React.MutableRefObject<FishState | null>;
-  hookPositionRef: React.MutableRefObject<Vector3>;
-  getFishById: (id: string) => FishState | undefined;
-}) {
-  useFrame(() => {
-    const hookedFish = hookedFishRef.current;
-    if (hookedFish && hookedFish.isHooked) {
-      const hookedFishData = getFishById(hookedFish.id);
-      if (hookedFishData) {
-        hookedFishData.position.x = hookPositionRef.current.x + hookedFish.hookPointOffset.x;
-        hookedFishData.position.y = hookPositionRef.current.y - 0.5;
-      }
-    }
-  });
-
-  return null;
-}
-
 function GameContent({
   gameStateRef,
   hookModeRef,
   hookPositionRef,
   hookedFishRef,
   isMouseDownRef,
+  lineAnchorRef,
   startCast,
   hookFish,
   releaseFish,
@@ -92,6 +80,7 @@ function GameContent({
   hookPositionRef: React.MutableRefObject<Vector3>;
   hookedFishRef: React.MutableRefObject<FishState | null>;
   isMouseDownRef: React.MutableRefObject<boolean>;
+  lineAnchorRef: React.MutableRefObject<Vector3>;
   startCast: () => void;
   hookFish: (fish: FishState) => void;
   releaseFish: (success: boolean) => void;
@@ -146,18 +135,12 @@ function GameContent({
         gameStateRef={gameStateRef}
       />
 
-      <HookedFishUpdater
-        hookedFishRef={hookedFishRef}
-        hookPositionRef={hookPositionRef}
-        getFishById={getFishById}
-      />
-
       <Sky />
       <Water />
       <WaterSurface />
 
       <FishingLine
-        hookPositionRef={hookPositionRef}
+        lineAnchorRef={lineAnchorRef}
         hookModeRef={hookModeRef}
       />
       <Hook
@@ -166,6 +149,7 @@ function GameContent({
         gameStateRef={gameStateRef}
         onPositionUpdate={updateHookPosition}
         isMouseDownRef={isMouseDownRef}
+        lineAnchorRef={lineAnchorRef}
       />
 
       <Suspense fallback={null}>
@@ -200,6 +184,7 @@ export function GameScene() {
   const gameState = useGameState();
   const fishSpawner = useFishSpawner();
   const [showTitle, setShowTitle] = useState(true);
+  const lineAnchorRef = useRef(new Vector3(0, GAME_CONFIG.waterLineY, 0));
 
   const handleStart = useCallback(() => {
     setShowTitle(false);
@@ -216,7 +201,7 @@ export function GameScene() {
   };
 
   return (
-    <div className="w-full h-screen relative select-none overflow-hidden">
+    <div className="w-full h-screen relative select-none overflow-hidden cursor-none">
       {showTitle && (
         <div
           className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-gradient-to-b from-sky-500 to-blue-900 cursor-pointer"
@@ -257,6 +242,7 @@ export function GameScene() {
         style={{
           background: 'linear-gradient(to bottom, #87ceeb, #1a4a6e)',
           touchAction: 'none',
+          cursor: 'none',
         }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
         dpr={[1, 2]}
@@ -268,6 +254,7 @@ export function GameScene() {
             hookPositionRef={gameState.hookPositionRef}
             hookedFishRef={gameState.hookedFishRef}
             isMouseDownRef={gameState.isMouseDownRef}
+            lineAnchorRef={lineAnchorRef}
             startCast={gameState.startCast}
             hookFish={gameState.hookFish}
             releaseFish={gameState.releaseFish}
