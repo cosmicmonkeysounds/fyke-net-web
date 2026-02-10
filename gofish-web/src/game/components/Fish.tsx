@@ -147,9 +147,14 @@ export function Fish({ fish, hookPositionRef, hookJoltForceRef, isCatchingRef, o
           * behavior.currentAmplitude
           * behavior.wriggleIntensity;
 
-        // Check for random jolts
+        // Check for random jolts - cooldown is inversely proportional to wriggle frequency
+        // Slower wriggling = longer cooldown = fewer jolts
+        const freqRange = hookedConfig.wriggleFrequencyRange;
+        const frequencyRatio = freqRange[1] / Math.max(behavior.currentFrequency, freqRange[0]);
+        const effectiveCooldown = hookedConfig.joltCooldown * frequencyRatio;
+
         const timeSinceJolt = behavior.hookedTime - behavior.lastJoltTime;
-        if (timeSinceJolt > hookedConfig.joltCooldown && Math.random() < hookedConfig.joltChance) {
+        if (timeSinceJolt > effectiveCooldown && Math.random() < hookedConfig.joltChance) {
           behavior.lastJoltTime = behavior.hookedTime;
 
           // Reset wriggle intensity on jolt (eel is struggling again)
@@ -177,9 +182,9 @@ export function Fish({ fish, hookPositionRef, hookJoltForceRef, isCatchingRef, o
         }
       }
 
-      // Position fish at hook (hook visual already includes jolt offset)
-      fish.position.x = baseX;
-      fish.position.y = baseY;
+      // Position fish at hook (hook position already includes accumulated jolt offset)
+      fish.position.x = hookPos.x + fish.hookPointOffset.x;
+      fish.position.y = hookPos.y - 0.5;
 
       meshRef.current.position.set(fish.position.x, fish.position.y, fish.position.z);
 

@@ -23,6 +23,7 @@ const intersectPoint = new Vector3();
 
 export function Hook({ positionRef, joltForceRef, modeRef, gameStateRef, onPositionUpdate, isMouseDownRef, lineAnchorRef }: HookProps) {
   const groupRef = useRef<Group>(null);
+  const accumulatedJoltRef = useRef({ x: 0, y: 0 });
   const { camera, pointer, viewport } = useThree();
 
   // Load textures
@@ -52,13 +53,16 @@ export function Hook({ positionRef, joltForceRef, modeRef, gameStateRef, onPosit
     if (gameState === GameState.FISHING) {
       // When underwater, mode is determined by mouse state
       // This self-corrects if events got out of sync
-      if (isMouseDown) {
-        mode = HookMode.UNDERWATER_CATCHING;
-      } else if (mode === HookMode.UNDERWATER_CATCHING) {
-        // Only transition to idle if we were catching
-        mode = HookMode.UNDERWATER_IDLE;
+      // BUT preserve UNDERWATER_REELING when fish is hooked
+      if (mode !== HookMode.UNDERWATER_REELING) {
+        if (isMouseDown) {
+          mode = HookMode.UNDERWATER_CATCHING;
+        } else if (mode === HookMode.UNDERWATER_CATCHING) {
+          // Only transition to idle if we were catching
+          mode = HookMode.UNDERWATER_IDLE;
+        }
+        modeRef.current = mode;
       }
-      modeRef.current = mode;
     }
 
     const isSurface = mode === HookMode.SURFACE;
@@ -89,35 +93,43 @@ export function Hook({ positionRef, joltForceRef, modeRef, gameStateRef, onPosit
       targetY = position.y;
     }
 
-    // Smooth movement toward target
-    const newX = position.x + (targetX - position.x) * Math.min(1, speed * delta);
-    const newY = position.y + (targetY - position.y) * Math.min(1, speed * delta);
-
-    // Apply jolt forces from hooked fish
+    // Accumulate jolt forces (permanent until fish released)
     const joltForce = joltForceRef.current;
-    const joltedX = newX + joltForce.x;
-    const joltedY = newY + joltForce.y;
+    const accumulated = accumulatedJoltRef.current;
 
-    // Decay jolt forces (get joltDecay from eel config if available)
-    const joltDecay = cfg.fish.eel.hooked?.joltDecay ?? 0.92;
-    joltForce.x *= joltDecay;
-    joltForce.y *= joltDecay;
+    // Add new jolt forces to accumulated offset
+    accumulated.x += joltForce.x;
+    accumulated.y += joltForce.y;
 
-    // Zero out tiny forces to prevent drift
-    if (Math.abs(joltForce.x) < 0.001) joltForce.x = 0;
-    if (Math.abs(joltForce.y) < 0.001) joltForce.y = 0;
+    // Consume the pending jolt force
+    joltForce.x = 0;
+    joltForce.y = 0;
+
+    // Reset accumulated offset when not reeling (fish released)
+    if (mode !== HookMode.UNDERWATER_REELING) {
+      accumulated.x = 0;
+      accumulated.y = 0;
+    }
+
+    // Apply accumulated offset to target
+    const joltedTargetX = targetX + accumulated.x;
+    const joltedTargetY = targetY + accumulated.y;
+
+    // Smooth movement toward jolted target
+    const newX = position.x + (joltedTargetX - position.x) * Math.min(1, speed * delta);
+    const newY = position.y + (joltedTargetY - position.y) * Math.min(1, speed * delta);
 
     position.set(newX, newY, 0);
     onPositionUpdate(position);
 
-    // Update visual position (with jolt offset)
-    groupRef.current.position.set(joltedX, joltedY, 0);
+    // Update visual position
+    groupRef.current.position.set(newX, newY, 0);
 
-    // Update line anchor position (at the ball, with jolt offset)
+    // Update line anchor position (at the ball)
     const anchorOffset = hc.underwater.lineAnchorOffset;
     lineAnchorRef.current.set(
-      joltedX + anchorOffset[0],
-      joltedY + (isSurface ? 0 : anchorOffset[1]),
+      newX + anchorOffset[0],
+      newY + (isSurface ? 0 : anchorOffset[1]),
       anchorOffset[2]
     );
 
