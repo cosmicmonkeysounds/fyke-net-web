@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { ConfigProvider } from './hooks/useConfig';
 
 // Dynamic import with no SSR to avoid Three.js hydration issues
 const GameScene = dynamic(
@@ -16,5 +17,9 @@ const GameScene = dynamic(
 );
 
 export function Game() {
-  return <GameScene />;
+  return (
+    <ConfigProvider>
+      <GameScene />
+    </ConfigProvider>
+  );
 }

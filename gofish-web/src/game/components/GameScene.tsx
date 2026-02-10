@@ -12,7 +12,7 @@ import { FishingLine } from './FishingLine';
 import { Fish } from './Fish';
 import { ScoreDisplay } from './ScoreDisplay';
 import { GameState, HookMode, FishState } from '../types';
-import { CONFIG } from '../config';
+import { getConfig, useConfig } from '../hooks/useConfig';
 
 // Preload textures
 function TexturePreloader() {
@@ -36,20 +36,21 @@ function CameraController({ hookPositionRef, gameStateRef }: {
   gameStateRef: React.MutableRefObject<GameState>;
 }) {
   const { camera } = useThree();
-  const targetY = useRef(CONFIG.camera.surfaceY);
+  const targetY = useRef(getConfig().camera.surfaceY);
 
   useFrame(() => {
+    const cfg = getConfig();
     if (gameStateRef.current === GameState.WAITING) {
-      targetY.current = CONFIG.camera.surfaceY;
+      targetY.current = cfg.camera.surfaceY;
     } else if (gameStateRef.current === GameState.FISHING) {
       const hookY = hookPositionRef.current.y;
       const desiredY = hookY + 2;
-      targetY.current = Math.max(CONFIG.camera.minY, Math.min(CONFIG.camera.maxY, desiredY));
+      targetY.current = Math.max(cfg.camera.minY, Math.min(cfg.camera.maxY, desiredY));
     }
 
     // Smooth camera movement
-    camera.position.y += (targetY.current - camera.position.y) * CONFIG.camera.panSpeed;
-    camera.position.z = CONFIG.camera.distance;
+    camera.position.y += (targetY.current - camera.position.y) * cfg.camera.panSpeed;
+    camera.position.z = cfg.camera.distance;
     camera.position.x = 0;
   });
 
@@ -105,7 +106,7 @@ function GameContent({
 
     const hookedFish = hookedFishRef.current;
     if (hookedFish) {
-      const success = hookPositionRef.current.y >= CONFIG.playArea.waterLineY - 0.3;
+      const success = hookPositionRef.current.y >= getConfig().playArea.waterLineY - 0.3;
 
       if (success) {
         removeFish(hookedFish.id);
@@ -166,13 +167,13 @@ function GameContent({
       </Suspense>
 
       <mesh
-        position={[0, -CONFIG.playArea.height / 2, 10]}
+        position={[0, -getConfig().playArea.height / 2, 10]}
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
         onPointerCancel={handlePointerUp}
       >
-        <planeGeometry args={[100, CONFIG.playArea.height + 50]} />
+        <planeGeometry args={[100, getConfig().playArea.height + 50]} />
         <meshBasicMaterial visible={false} transparent opacity={0} />
       </mesh>
     </>
@@ -183,7 +184,8 @@ export function GameScene() {
   const gameState = useGameState();
   const fishSpawner = useFishSpawner();
   const [showTitle, setShowTitle] = useState(true);
-  const lineAnchorRef = useRef(new Vector3(0, CONFIG.playArea.waterLineY, 0));
+  const { config } = useConfig();
+  const lineAnchorRef = useRef(new Vector3(0, config.playArea.waterLineY, 0));
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Prevent unwanted browser interactions
@@ -276,7 +278,7 @@ export function GameScene() {
         orthographic
         camera={{
           zoom: 50,
-          position: [0, CONFIG.camera.surfaceY, CONFIG.camera.distance],
+          position: [0, config.camera.surfaceY, config.camera.distance],
           near: 0.1,
           far: 100,
         }}

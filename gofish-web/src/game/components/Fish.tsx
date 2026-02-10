@@ -2,9 +2,9 @@
 
 import { useRef, useMemo } from 'react';
 import { useFrame, useLoader } from '@react-three/fiber';
-import { Sprite, Vector3, TextureLoader } from 'three';
+import { Mesh, Vector3, TextureLoader, DoubleSide } from 'three';
 import { FishState, HookMode } from '../types';
-import { CONFIG } from '../config';
+import { getConfig } from '../hooks/useConfig';
 
 interface FishProps {
   fish: FishState;
@@ -23,16 +23,21 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate }: FishProps) {
-  const spriteRef = useRef<Sprite>(null);
+  const meshRef = useRef<Mesh>(null);
   const behaviorRef = useRef({
     targetX: fish.position.x,
+    targetY: fish.position.y,
+    velocityX: 0,
+    velocityY: 0,
     waitUntil: 0,
-    movingRight: fish.facingRight,
     initialized: false,
     wasHooked: false,
+    time: Math.random() * 100, // Offset for unique wobble phase
   });
 
-  const fishConfig = fish.type === 'eel' ? CONFIG.fish.eel : CONFIG.fish.minnow;
+  const cfg = getConfig();
+  const fishConfig = fish.type === 'eel' ? cfg.fish.eel : cfg.fish.minnow;
+  const isEel = fish.type === 'eel';
 
   const texture = useLoader(
     TextureLoader,
@@ -43,122 +48,127 @@ export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate 
     return fishConfig.scale;
   }, [fishConfig]);
 
-  // Whether this fish type needs to be flipped (minnows face left by default)
-  const needsFlip = fishConfig.yRotationOffset !== 0;
-
   useFrame((state, delta) => {
-    if (!spriteRef.current) return;
+    if (!meshRef.current) return;
 
     const behavior = behaviorRef.current;
     const currentTime = state.clock.elapsedTime;
+    behavior.time += delta;
 
     // Use viewport width for bounds (dynamic per device)
     const halfWidth = state.viewport.width / 2;
+    const pa = getConfig().playArea;
+
+    const bounds = {
+      minX: -halfWidth + 1,
+      maxX: halfWidth - 1,
+      minY: pa.waterLineY - pa.height + 2,
+      maxY: pa.waterLineY - 1,
+    };
 
     // Initialize behavior once
     if (!behavior.initialized) {
       behavior.initialized = true;
-      const direction = behavior.movingRight ? 1 : -1;
-      const distance = randomRange(2, 5);
-      behavior.targetX = clamp(
-        fish.position.x + direction * distance,
-        -halfWidth + 1,
-        halfWidth - 1
-      );
+      behavior.targetY = fish.position.y;
+      pickNewTarget(behavior, fish.position.x, bounds);
     }
 
     // If hooked, snap to hook position
     if (fish.isHooked) {
       const hookPos = hookPositionRef.current;
 
-      // Quick snap to hook Z when first hooked
       if (!behavior.wasHooked) {
         behavior.wasHooked = true;
-        fish.position.z = 0; // Snap to hook's Z plane immediately
+        fish.position.z = 0;
       }
 
-      // Follow hook position
       fish.position.x = hookPos.x + fish.hookPointOffset.x;
       fish.position.y = hookPos.y - 0.5;
 
-      spriteRef.current.position.set(
-        fish.position.x,
-        fish.position.y,
-        fish.position.z
-      );
+      meshRef.current.position.set(fish.position.x, fish.position.y, fish.position.z);
       return;
     } else {
-      // Reset hooked state if released
       behavior.wasHooked = false;
     }
 
-    const bounds = {
-      minX: -halfWidth + 1,
-      maxX: halfWidth - 1,
-    };
+    // Physics constants - eels are slower/floatier, minnows are quicker/darty
+    const acceleration = isEel ? 2.0 : 5.0;
+    const dampingX = isEel ? 0.985 : 0.975; // Less damping on X for longer glides
+    const dampingY = isEel ? 0.95 : 0.90;   // More damping on Y to keep subtle
+    const maxSpeed = fishConfig.speed * 0.5;
 
-    // Check if we should wait
-    if (currentTime < behavior.waitUntil) {
-      const wobble = Math.sin(fish.wobblePhase + currentTime * fishConfig.wobbleFrequency) * 0.05;
-      spriteRef.current.position.y = fish.position.y + wobble;
-      return;
-    }
+    // Check if close to target, pick new one
+    const distToTargetX = Math.abs(behavior.targetX - fish.position.x);
+    const distToTargetY = Math.abs(behavior.targetY - fish.position.y);
 
-    // Move toward target
-    const distToTarget = Math.abs(behavior.targetX - fish.position.x);
-
-    if (distToTarget < 0.2) {
-      if (Math.random() < fishConfig.waitChance) {
+    if (distToTargetX < 0.5 && distToTargetY < 0.5) {
+      // Maybe wait before picking new target
+      if (behavior.waitUntil === 0 && Math.random() < fishConfig.waitChance) {
         behavior.waitUntil = currentTime + randomRange(
           fishConfig.waitDurationRange[0],
           fishConfig.waitDurationRange[1]
         );
       }
 
-      if (fish.position.x <= bounds.minX + 0.5 ||
-          fish.position.x >= bounds.maxX - 0.5 ||
-          Math.random() < 0.3) {
-        behavior.movingRight = !behavior.movingRight;
+      if (currentTime >= behavior.waitUntil) {
+        behavior.waitUntil = 0;
+        pickNewTarget(behavior, fish.position.x, bounds);
       }
-
-      const direction = behavior.movingRight ? 1 : -1;
-      const distance = randomRange(2, 6);
-      behavior.targetX = clamp(
-        fish.position.x + direction * distance,
-        bounds.minX,
-        bounds.maxX
-      );
-
-      const yVariation = randomRange(-0.3, 0.3);
-      fish.position.y = clamp(
-        fish.position.y + yVariation,
-        CONFIG.playArea.waterLineY - CONFIG.playArea.height + 2,
-        CONFIG.playArea.waterLineY - 1
-      );
-    } else {
-      const moveSpeed = fishConfig.speed * delta;
-      const direction = behavior.targetX > fish.position.x ? 1 : -1;
-      fish.position.x += direction * moveSpeed;
-
-      const wobblePhase = fish.wobblePhase + delta * fishConfig.wobbleFrequency * Math.PI * 2;
-      fish.wobblePhase = wobblePhase % (Math.PI * 2);
     }
 
-    // Update sprite position
-    spriteRef.current.position.set(fish.position.x, fish.position.y, fish.position.z);
+    // Accelerate toward target
+    const dirX = behavior.targetX - fish.position.x;
+    const dirY = behavior.targetY - fish.position.y;
+    const dist = Math.sqrt(dirX * dirX + dirY * dirY);
 
-    // Flip sprite based on direction
-    // Eels (yRotationOffset=0) face right by default, minnows (yRotationOffset=PI) face left
-    // For eels: movingRight = positive scale, movingLeft = negative scale
-    // For minnows: movingRight = negative scale (flip), movingLeft = positive scale
-    const facingRight = behavior.movingRight;
-    const baseScale = Math.abs(scale[0]);
-    if (needsFlip) {
-      // Minnows: invert the direction logic
-      spriteRef.current.scale.x = facingRight ? -baseScale : baseScale;
+    if (dist > 0.1) {
+      const normalizedX = dirX / dist;
+      const normalizedY = dirY / dist;
+
+      // Eels accelerate more horizontally, minnows are more even
+      behavior.velocityX += normalizedX * acceleration * delta * (isEel ? 1.2 : 1.0);
+      behavior.velocityY += normalizedY * acceleration * delta * (isEel ? 0.5 : 1.0);
+    }
+
+    // Apply damping (water resistance) - less on X for longer glides
+    behavior.velocityX *= dampingX;
+    behavior.velocityY *= dampingY;
+
+    // Clamp to max speed
+    const speed = Math.sqrt(behavior.velocityX ** 2 + behavior.velocityY ** 2);
+    if (speed > maxSpeed) {
+      behavior.velocityX = (behavior.velocityX / speed) * maxSpeed;
+      behavior.velocityY = (behavior.velocityY / speed) * maxSpeed;
+    }
+
+    // Apply velocity
+    fish.position.x += behavior.velocityX * delta;
+    fish.position.y += behavior.velocityY * delta;
+
+    // Add gentle wobble/bobbing
+    const wobbleX = Math.sin(behavior.time * fishConfig.wobbleFrequency) * fishConfig.wobbleAmplitude * 0.1;
+    const wobbleY = Math.sin(behavior.time * fishConfig.wobbleFrequency * 0.7 + 1.5) * fishConfig.wobbleAmplitude * 0.15;
+
+    // Clamp to bounds
+    fish.position.x = clamp(fish.position.x, bounds.minX, bounds.maxX);
+    fish.position.y = clamp(fish.position.y, bounds.minY, bounds.maxY);
+
+    // Update sprite position with wobble
+    meshRef.current.position.set(
+      fish.position.x + wobbleX,
+      fish.position.y + wobbleY,
+      fish.position.z
+    );
+
+    // Face the direction of movement - rotate Y axis by 180 degrees to flip
+    const headingRight = behavior.targetX > fish.position.x;
+
+    // Eels face right by default (rotation.y = 0), flip when swimming left (rotation.y = PI)
+    // Minnows face left by default (rotation.y = 0), flip when swimming right (rotation.y = PI)
+    if (isEel) {
+      meshRef.current.rotation.y = headingRight ? 0 : Math.PI;
     } else {
-      // Eels: normal direction logic
-      spriteRef.current.scale.x = facingRight ? baseScale : -baseScale;
+      meshRef.current.rotation.y = headingRight ? Math.PI : 0;
     }
 
     // Check for hook collision (only eels, only when catching)
@@ -169,23 +179,51 @@ export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate 
       const dy = hookPos.y - fish.position.y;
       const distance = Math.sqrt(dx * dx + dy * dy);
 
-      if (distance < CONFIG.hook.catchRadius + 0.5) {
+      if (distance < getConfig().hook.catchRadius + 0.5) {
         onHooked(fish);
       }
     }
   });
 
+  // Helper to pick a new random target
+  function pickNewTarget(behavior: typeof behaviorRef.current, currentX: number, bounds: { minX: number; maxX: number; minY: number; maxY: number }) {
+    // Tend to turn around at edges
+    let preferRight = Math.random() > 0.5;
+    if (currentX < bounds.minX + 2) preferRight = true;
+    if (currentX > bounds.maxX - 2) preferRight = false;
+
+    const direction = preferRight ? 1 : -1;
+    // Longer distances for more natural swimming
+    const distance = randomRange(isEel ? 6 : 3, isEel ? 15 : 8);
+
+    behavior.targetX = clamp(
+      currentX + direction * distance,
+      bounds.minX,
+      bounds.maxX
+    );
+
+    // Gentle Y variation (keep subtle)
+    const yVariation = randomRange(isEel ? -1.0 : -0.4, isEel ? 1.0 : 0.4);
+    behavior.targetY = clamp(
+      fish.position.y + yVariation,
+      bounds.minY,
+      bounds.maxY
+    );
+  }
+
   return (
-    <sprite
-      ref={spriteRef}
+    <mesh
+      ref={meshRef}
       position={[fish.position.x, fish.position.y, fish.position.z]}
-      scale={[scale[0], scale[1], scale[2]]}
+      scale={[scale[0], scale[1], 1]}
     >
-      <spriteMaterial
+      <planeGeometry args={[1, 1]} />
+      <meshBasicMaterial
         map={texture}
         transparent
         opacity={fish.isHooked ? 0.9 : 1}
+        side={DoubleSide}
       />
-    </sprite>
+    </mesh>
   );
 }

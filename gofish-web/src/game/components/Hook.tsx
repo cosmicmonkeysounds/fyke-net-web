@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { useFrame, useThree, useLoader } from '@react-three/fiber';
 import { Group, Vector3, Raycaster, Plane, Sprite, SpriteMaterial, TextureLoader } from 'three';
 import { HookMode, GameState } from '../types';
-import { CONFIG } from '../config';
+import { getConfig } from '../hooks/useConfig';
 
 interface HookProps {
   positionRef: React.MutableRefObject<Vector3>;
@@ -32,10 +32,15 @@ export function Hook({ positionRef, modeRef, gameStateRef, onPositionUpdate, isM
   const ballActiveTex = useLoader(TextureLoader, '/assets/HookBallActive@2x.png');
   const ballInactiveTex = useLoader(TextureLoader, '/assets/HookBallInactive@2x.png');
 
-  const hookConfig = CONFIG.hook;
+  const config = getConfig();
+  const hookConfig = config.hook;
 
   useFrame((_, delta) => {
     if (!groupRef.current) return;
+
+    // Get config at runtime (allows hot-reload)
+    const cfg = getConfig();
+    const hc = cfg.hook;
 
     const gameState = gameStateRef.current;
     const position = positionRef.current;
@@ -59,9 +64,9 @@ export function Hook({ positionRef, modeRef, gameStateRef, onPositionUpdate, isM
     const isActive = mode === HookMode.UNDERWATER_CATCHING || mode === HookMode.UNDERWATER_REELING;
 
     // Determine follow speed
-    let speed = hookConfig.followSpeed;
-    if (mode === HookMode.UNDERWATER_CATCHING) speed = hookConfig.catchingFollowSpeed;
-    if (mode === HookMode.UNDERWATER_REELING) speed = hookConfig.reelingFollowSpeed;
+    let speed = hc.followSpeed;
+    if (mode === HookMode.UNDERWATER_CATCHING) speed = hc.catchingFollowSpeed;
+    if (mode === HookMode.UNDERWATER_REELING) speed = hc.reelingFollowSpeed;
 
     // Use raycaster to get proper world position at z=0 plane
     raycaster.setFromCamera(pointer, camera);
@@ -75,10 +80,10 @@ export function Hook({ positionRef, modeRef, gameStateRef, onPositionUpdate, isM
     let targetY: number;
 
     if (gameState === GameState.WAITING) {
-      targetY = CONFIG.playArea.waterLineY;
+      targetY = cfg.playArea.waterLineY;
     } else if (gameState === GameState.FISHING) {
-      targetY = Math.max(CONFIG.playArea.waterLineY - CONFIG.playArea.height + 2,
-                Math.min(CONFIG.playArea.waterLineY + 2, intersectPoint.y));
+      targetY = Math.max(cfg.playArea.waterLineY - cfg.playArea.height + 2,
+                Math.min(cfg.playArea.waterLineY + 2, intersectPoint.y));
     } else {
       targetY = position.y;
     }
@@ -94,7 +99,7 @@ export function Hook({ positionRef, modeRef, gameStateRef, onPositionUpdate, isM
     groupRef.current.position.copy(position);
 
     // Update line anchor position (at the ball)
-    const anchorOffset = hookConfig.underwater.lineAnchorOffset;
+    const anchorOffset = hc.underwater.lineAnchorOffset;
     lineAnchorRef.current.set(
       position.x + anchorOffset[0],
       position.y + (isSurface ? 0 : anchorOffset[1]),
@@ -130,7 +135,7 @@ export function Hook({ positionRef, modeRef, gameStateRef, onPositionUpdate, isM
   const { surface, underwater } = hookConfig;
 
   return (
-    <group ref={groupRef} position={[0, CONFIG.playArea.waterLineY, 0]}>
+    <group ref={groupRef} position={[0, config.playArea.waterLineY, 0]}>
       {/* Surface arrow */}
       <sprite
         scale={surface.scale}

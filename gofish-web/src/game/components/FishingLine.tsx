@@ -4,7 +4,7 @@ import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Vector3, BufferGeometry, LineBasicMaterial, Line as ThreeLine, Float32BufferAttribute } from 'three';
 import { HookMode } from '../types';
-import { CONFIG } from '../config';
+import { getConfig } from '../hooks/useConfig';
 
 interface FishingLineProps {
   lineAnchorRef: React.MutableRefObject<Vector3>;
@@ -25,10 +25,11 @@ export function FishingLine({ lineAnchorRef, hookModeRef }: FishingLineProps) {
   }, []);
 
   const material = useMemo(() => {
+    const cfg = getConfig();
     return new LineBasicMaterial({
-      color: CONFIG.line.color,
+      color: cfg.line.color,
       transparent: true,
-      opacity: CONFIG.line.opacity,
+      opacity: cfg.line.opacity,
     });
   }, []);
 
@@ -36,12 +37,13 @@ export function FishingLine({ lineAnchorRef, hookModeRef }: FishingLineProps) {
     if (!lineRef.current) return;
 
     timeRef.current += delta;
+    const cfg = getConfig();
 
     const anchorPos = lineAnchorRef.current;
     const isSurface = hookModeRef.current === HookMode.SURFACE;
 
     // Line starts from off-screen top
-    const startY = CONFIG.playArea.waterLineY + CONFIG.line.startYOffset;
+    const startY = cfg.playArea.waterLineY + cfg.line.startYOffset;
     const startX = anchorPos.x * 0.2;
 
     const positionAttr = geometry.getAttribute('position');
@@ -60,7 +62,7 @@ export function FishingLine({ lineAnchorRef, hookModeRef }: FishingLineProps) {
       geometry.setDrawRange(0, 2);
     } else {
       // Catenary curve for underwater
-      const { segments, slack, swayAmplitude, swayFrequency } = CONFIG.line;
+      const { segments, slack, swayAmplitude, swayFrequency } = cfg.line;
 
       for (let i = 0; i <= segments; i++) {
         const t = i / segments;

@@ -3,13 +3,13 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { Vector3 } from 'three';
 import { GameState, HookMode, FishState, ScoreState } from '../types';
-import { GAME_CONFIG } from '../constants';
+import { getConfig } from './useConfig';
 
 export function useGameState() {
   // Use refs for frequently updated values to avoid re-renders
   const gameStateRef = useRef<GameState>(GameState.WAITING);
   const hookModeRef = useRef<HookMode>(HookMode.SURFACE);
-  const hookPositionRef = useRef<Vector3>(new Vector3(0, GAME_CONFIG.waterLineY, 0));
+  const hookPositionRef = useRef<Vector3>(new Vector3(0, getConfig().playArea.waterLineY, 0));
   const hookedFishRef = useRef<FishState | null>(null);
   const isMouseDownRef = useRef<boolean>(false);
   const castAnimationRef = useRef<number | null>(null);
@@ -27,7 +27,7 @@ export function useGameState() {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 3000);
 
-      const response = await fetch(GAME_CONFIG.apiEndpoint, {
+      const response = await fetch(getConfig().score.apiEndpoint, {
         signal: controller.signal,
       });
       clearTimeout(timeoutId);
@@ -60,7 +60,7 @@ export function useGameState() {
     setScore(prev => ({ ...prev, score: prev.score + amount }));
 
     try {
-      const response = await fetch(GAME_CONFIG.apiEndpoint, {
+      const response = await fetch(getConfig().score.apiEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ add: amount }),
@@ -86,7 +86,7 @@ export function useGameState() {
 
     const startX = hookPositionRef.current.x;
     const direction = Math.random() > 0.5 ? 1 : -1;
-    const targetX = direction * (GAME_CONFIG.playAreaWidth / 2 + 2);
+    const targetX = direction * (getConfig().playArea.maxSpawnWidth / 2 + 2);
     const duration = 500;
     const startTime = Date.now();
 
@@ -96,14 +96,14 @@ export function useGameState() {
       const eased = 1 - Math.pow(1 - t, 3);
 
       const newX = startX + (targetX - startX) * eased;
-      hookPositionRef.current.set(newX, GAME_CONFIG.waterLineY, 0);
+      hookPositionRef.current.set(newX, getConfig().playArea.waterLineY, 0);
 
       if (t < 1) {
         castAnimationRef.current = requestAnimationFrame(animate);
       } else {
         gameStateRef.current = GameState.FISHING;
         hookModeRef.current = HookMode.UNDERWATER_IDLE;
-        hookPositionRef.current.set(0, GAME_CONFIG.waterLineY - 3, 0);
+        hookPositionRef.current.set(0, getConfig().playArea.waterLineY - 3, 0);
         forceUpdate(n => n + 1);
       }
     };
@@ -114,7 +114,7 @@ export function useGameState() {
   const returnToWaiting = useCallback(() => {
     gameStateRef.current = GameState.WAITING;
     hookModeRef.current = HookMode.SURFACE;
-    hookPositionRef.current.set(0, GAME_CONFIG.waterLineY, 0);
+    hookPositionRef.current.set(0, getConfig().playArea.waterLineY, 0);
     hookedFishRef.current = null;
     isMouseDownRef.current = false;
     forceUpdate(n => n + 1);

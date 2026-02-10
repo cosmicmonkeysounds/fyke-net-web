@@ -1,0 +1,187 @@
+'use client';
+
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+
+// Config type definition
+export interface GameConfig {
+  playArea: {
+    maxSpawnWidth: number;
+    height: number;
+    waterLineY: number;
+  };
+  camera: {
+    fov: number;
+    distance: number;
+    panSpeed: number;
+    surfaceY: number;
+    minY: number;
+    maxY: number;
+  };
+  backgrounds: {
+    water: {
+      width: number;
+      height: number;
+      z: number;
+      tileX: number;
+      scrollSpeed: number;
+    };
+    sky: {
+      width: number;
+      height: number;
+      z: number;
+      offsetX: number;
+      offsetY: number;
+      scale: number;
+    };
+  };
+  hook: {
+    followSpeed: number;
+    catchingFollowSpeed: number;
+    reelingFollowSpeed: number;
+    catchRadius: number;
+    surface: {
+      scale: [number, number, number];
+      position: [number, number, number];
+      rotation: number;
+    };
+    underwater: {
+      wire: {
+        scale: [number, number, number];
+        position: [number, number, number];
+        rotation: number;
+      };
+      hook: {
+        scale: [number, number, number];
+        position: [number, number, number];
+        rotation: number;
+      };
+      ball: {
+        scale: [number, number, number];
+        position: [number, number, number];
+        rotation: number;
+      };
+      lineAnchorOffset: [number, number, number];
+    };
+  };
+  line: {
+    segments: number;
+    slack: number;
+    swayAmplitude: number;
+    swayFrequency: number;
+    color: string;
+    opacity: number;
+    startYOffset: number;
+  };
+  fish: {
+    eelCount: number;
+    minnowCount: number;
+    eel: {
+      speed: number;
+      wobbleAmplitude: number;
+      wobbleFrequency: number;
+      waitChance: number;
+      waitDurationRange: [number, number];
+      zRange: [number, number];
+      scale: [number, number, number];
+      yRotationOffset: number;
+    };
+    minnow: {
+      speed: number;
+      wobbleAmplitude: number;
+      wobbleFrequency: number;
+      waitChance: number;
+      waitDurationRange: [number, number];
+      zRange: [number, number];
+      scale: [number, number, number];
+      yRotationOffset: number;
+    };
+  };
+  score: {
+    apiEndpoint: string;
+    pollInterval: number;
+    fetchTimeout: number;
+  };
+}
+
+// Default config (used before JSON loads)
+const DEFAULT_CONFIG: GameConfig = {
+  playArea: { maxSpawnWidth: 12, height: 180, waterLineY: 0 },
+  camera: { fov: 45, distance: 20, panSpeed: 0.08, surfaceY: 5, minY: -170, maxY: 3 },
+  backgrounds: {
+    water: { width: 60, height: 197.2, z: -1, tileX: 3, scrollSpeed: 0.02 },
+    sky: { width: 60, height: 44.1, z: -2, offsetX: 0, offsetY: 0, scale: 1 },
+  },
+  hook: {
+    followSpeed: 15, catchingFollowSpeed: 12, reelingFollowSpeed: 8, catchRadius: 0.8,
+    surface: { scale: [1.5, 1.5, 1], position: [0, 0, 0], rotation: 0 },
+    underwater: {
+      wire: { scale: [0.4, 1.0, 1], position: [0, 0.15, 0], rotation: 0 },
+      hook: { scale: [0.7, 0.7, 1], position: [0, -0.35, 0], rotation: 0 },
+      ball: { scale: [0.45, 0.45, 1], position: [0, 0.65, 0], rotation: 0 },
+      lineAnchorOffset: [0, 0.65, 0],
+    },
+  },
+  line: { segments: 15, slack: 1.0, swayAmplitude: 0.05, swayFrequency: 0.6, color: '#222222', opacity: 0.8, startYOffset: 12 },
+  fish: {
+    eelCount: 15, minnowCount: 20,
+    eel: { speed: 3, wobbleAmplitude: 0.8, wobbleFrequency: 2, waitChance: 0.8, waitDurationRange: [0.3, 1.0], zRange: [1, 4], scale: [2.5, 0.8, 1], yRotationOffset: 0 },
+    minnow: { speed: 5, wobbleAmplitude: 0.3, wobbleFrequency: 5, waitChance: 0.5, waitDurationRange: [0.2, 0.6], zRange: [2, 6], scale: [0.6, 0.4, 1], yRotationOffset: Math.PI },
+  },
+  score: { apiEndpoint: 'https://johnjaniganmills.ca/eels/score_api.php', pollInterval: 5000, fetchTimeout: 3000 },
+};
+
+// Shared config ref that can be updated at runtime
+const configRef = { current: DEFAULT_CONFIG };
+
+// Config context
+const ConfigContext = createContext<{
+  config: GameConfig;
+  refreshConfig: () => Promise<void>;
+}>({
+  config: DEFAULT_CONFIG,
+  refreshConfig: async () => {},
+});
+
+export function useConfig() {
+  return useContext(ConfigContext);
+}
+
+// Direct access to config ref for useFrame loops (avoids re-renders)
+export function getConfig(): GameConfig {
+  return configRef.current;
+}
+
+// Provider component
+export function ConfigProvider({ children }: { children: React.ReactNode }) {
+  const [config, setConfig] = useState<GameConfig>(DEFAULT_CONFIG);
+  const [loaded, setLoaded] = useState(false);
+
+  const fetchConfig = useCallback(async () => {
+    try {
+      const response = await fetch('/config.json?t=' + Date.now());
+      if (response.ok) {
+        const data = await response.json();
+        configRef.current = data;
+        setConfig(data);
+      }
+    } catch (e) {
+      console.warn('Failed to load config.json, using defaults');
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchConfig().then(() => setLoaded(true));
+  }, [fetchConfig]);
+
+  if (!loaded) {
+    return null; // Or a loading spinner
+  }
+
+  const contextValue = { config, refreshConfig: fetchConfig };
+
+  return (
+    <ConfigContext.Provider value={contextValue}>
+      {children}
+    </ConfigContext.Provider>
+  );
+}

@@ -3,7 +3,7 @@
 import { useState, useCallback, useRef, useMemo } from 'react';
 import { Vector3, Vector2 } from 'three';
 import { FishState } from '../types';
-import { CONFIG } from '../config';
+import { getConfig } from './useConfig';
 
 const generateId = () => Math.random().toString(36).substr(2, 9);
 
@@ -19,12 +19,13 @@ export function useFishSpawner() {
   // Create fish pool once with useMemo
   const initialFish = useMemo(() => {
     const fish: FishState[] = [];
-    const { playArea } = CONFIG;
-    const eelConfig = CONFIG.fish.eel;
-    const minnowConfig = CONFIG.fish.minnow;
+    const cfg = getConfig();
+    const playArea = cfg.playArea;
+    const eelConfig = cfg.fish.eel;
+    const minnowConfig = cfg.fish.minnow;
 
     // Spawn eels - distributed by depth (more at bottom)
-    for (let i = 0; i < CONFIG.fish.eelCount; i++) {
+    for (let i = 0; i < cfg.fish.eelCount; i++) {
       const depth = Math.pow(Math.random(), 0.5); // Bias toward bottom
       const y = lerp(playArea.waterLineY - 2, playArea.waterLineY - playArea.height + 2, depth);
       const x = randomRange(-playArea.maxSpawnWidth / 2 + 1, playArea.maxSpawnWidth / 2 - 1);
@@ -44,7 +45,7 @@ export function useFishSpawner() {
     }
 
     // Spawn minnows - distributed by depth (more at top)
-    for (let i = 0; i < CONFIG.fish.minnowCount; i++) {
+    for (let i = 0; i < cfg.fish.minnowCount; i++) {
       const depth = Math.pow(Math.random(), 2); // Bias toward top
       const y = lerp(playArea.waterLineY - 1, playArea.waterLineY - playArea.height + 2, depth);
       const x = randomRange(-playArea.maxSpawnWidth / 2 + 1, playArea.maxSpawnWidth / 2 - 1);
@@ -92,8 +93,9 @@ export function useFishSpawner() {
   }, []);
 
   const respawnFish = useCallback((type: 'eel' | 'minnow') => {
-    const { playArea } = CONFIG;
-    const fishConfig = type === 'eel' ? CONFIG.fish.eel : CONFIG.fish.minnow;
+    const cfg = getConfig();
+    const playArea = cfg.playArea;
+    const fishConfig = type === 'eel' ? cfg.fish.eel : cfg.fish.minnow;
     const depth = type === 'eel' ? Math.pow(Math.random(), 0.5) : Math.pow(Math.random(), 2);
     const y = lerp(playArea.waterLineY - 2, playArea.waterLineY - playArea.height + 2, depth);
     const x = randomRange(-playArea.maxSpawnWidth / 2 + 1, playArea.maxSpawnWidth / 2 - 1);
