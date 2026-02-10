@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using Fishing;
 
 namespace Creatures
 {
@@ -137,9 +138,9 @@ namespace Creatures
 
         private void CalculateBoundsFromSprite()
         {
-            if (_cameraController == null || _cameraController.PlayAreaSprite == null)
+            if (PlayArea.Instance == null)
             {
-                Debug.LogWarning("FishSpawnManager: No play area sprite found, using defaults.");
+                Debug.LogWarning("FishSpawnManager: No PlayArea found, using defaults.");
                 _playMinX = -10f;
                 _playMaxX = 10f;
                 _playMinY = -50f;
@@ -148,8 +149,8 @@ namespace Creatures
                 return;
             }
 
-            Bounds spriteBounds = _cameraController.PlayAreaSprite.bounds;
-            _playAreaZ = _cameraController.PlayAreaSprite.transform.position.z;
+            Bounds spriteBounds = PlayArea.Instance.WaterBounds;
+            _playAreaZ = PlayArea.Instance.Depth;
 
             // Use camera visible width for horizontal bounds (at play area Z)
             _playMinX = _cameraController.CameraLeftEdge + _playAreaLeftMargin;
@@ -481,7 +482,7 @@ namespace Creatures
                 if (_camera == null) _camera = Camera.main;
                 if (_cameraController == null) _cameraController = FindFirstObjectByType<CameraPanController>();
 
-                if (_cameraController != null && _cameraController.PlayAreaSprite != null)
+                if (PlayArea.Instance != null)
                 {
                     CalculateBoundsFromSprite();
                 }

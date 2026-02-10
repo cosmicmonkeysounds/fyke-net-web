@@ -291,6 +291,111 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!1 &524199083
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 524199085}
+  - component: {fileID: 524199084}
+  - component: {fileID: 524199088}
+  - component: {fileID: 524199087}
+  - component: {fileID: 524199086}
+  m_Layer: 0
+  m_Name: Fishing
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &524199084
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 524199083}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5e54dcccd58543808146d4defce4798, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _backgroundSprite: {fileID: 61298699}
+  _waterSprite: {fileID: 534629020}
+  _waterLineOffset: 0
+  _topMargin: -12.59
+  _bottomMargin: 0
+  _leftMargin: 0
+  _rightMargin: 0
+--- !u!4 &524199085
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 524199083}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 8.4399185, y: -14.066027, z: 122.129234}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &524199086
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 524199083}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53879a2180aa6456994ca89a9e5e8e76, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _followSpeed: 15
+  _catchingFollowSpeed: 12
+  _reelingFollowSpeed: 8
+  _boundaryPushback: 0.5
+  _eelTag: Eel
+  _catchRadius: 0.5
+  _eelPullStrength: 0.5
+  _catchAnimationDuration: 1
+--- !u!114 &524199087
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 524199083}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14d29d1b435054f0bb33255f40b0c72d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _surfaceYOffset: 0.5
+--- !u!114 &524199088
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 524199083}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3fb714d2d84c40b69df6c187e64b682, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _waitingState: {fileID: 524199087}
+  _castingState: {fileID: 524199086}
+  _hook: {fileID: 971960891}
+  _camera: {fileID: 963194227}
+  _cameraPanController: {fileID: 963194229}
+  _hookInitialZ: 0
 --- !u!1 &534629019
 GameObject:
   m_ObjectHideFlags: 0
@@ -674,11 +779,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c7131ccd64c83487195347c589128437, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _playAreaSprite: {fileID: 534629020}
   _hookTransform: {fileID: 971960888}
-  _topMargin: -13
-  _bottomMargin: 0
-  _waterLineOffset: -0.41
   _maxPanSpeed: 10
   _edgeZonePercent: 0.25
   _lockCursor: 1
@@ -691,7 +792,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 971960888}
-  - component: {fileID: 971960887}
+  - component: {fileID: 971960891}
   - component: {fileID: 971960890}
   - component: {fileID: 971960889}
   m_Layer: 0
@@ -701,39 +802,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &971960887
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 971960886}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 052e06b99ce5840dba8542dded6bb6a4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _barbRenderer: {fileID: 455201144}
-  _wireRenderer: {fileID: 1859006800}
-  _ballRenderer: {fileID: 1850517350}
-  _lineAnchor: {fileID: 1402399378}
-  _mouseAnchor: {fileID: 1575171120}
-  _barbSprites:
-    inactiveSprite: {fileID: 21300000, guid: e65b6ccc46787427c870ac34fca6acc2, type: 3}
-    activeSprite: {fileID: 21300000, guid: d66e0ce9d9e5847ce93f9ed18279f7c6, type: 3}
-  _ballSprites:
-    inactiveSprite: {fileID: 21300000, guid: a5fa892a07f63430090eab11df64ca76, type: 3}
-    activeSprite: {fileID: 21300000, guid: a5fa892a07f63430090eab11df64ca76, type: 3}
-  _followSpeed: 15
-  _catchingFollowSpeed: 12
-  _reelingFollowSpeed: 8
-  _boundaryPushback: 0.5
-  _cameraController: {fileID: 963194229}
-  _eelTag: Eel
-  _catchRadius: 0.5
-  _hookedEelMaxDistance: 1.5
-  _eelPullStrength: 0.5
-  _hookPointSnapSpeed: 25
 --- !u!4 &971960888
 Transform:
   m_ObjectHideFlags: 0
@@ -747,6 +815,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 1
   m_Children:
+  - {fileID: 1785033091}
   - {fileID: 1850517349}
   - {fileID: 1859006799}
   - {fileID: 455201143}
@@ -814,6 +883,29 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 0
+--- !u!114 &971960891
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 971960886}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 052e06b99ce5840dba8542dded6bb6a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _surfaceSprite: {fileID: 1785033092}
+  _barbRenderer: {fileID: 455201144}
+  _wireRenderer: {fileID: 1859006800}
+  _ballRenderer: {fileID: 1850517350}
+  _barbSprites:
+    inactiveSprite: {fileID: 21300000, guid: e65b6ccc46787427c870ac34fca6acc2, type: 3}
+    activeSprite: {fileID: 21300000, guid: d66e0ce9d9e5847ce93f9ed18279f7c6, type: 3}
+  _ballSprites:
+    inactiveSprite: {fileID: 21300000, guid: a5fa892a07f63430090eab11df64ca76, type: 3}
+    activeSprite: {fileID: 21300000, guid: 5c8e084f054ae475aa818da29c6d1f2b, type: 3}
+  _lineAnchor: {fileID: 1402399378}
 --- !u!1 &1043775943
 GameObject:
   m_ObjectHideFlags: 0
@@ -845,7 +937,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _startPoint: {fileID: 1043775946}
-  _hook: {fileID: 971960887}
+  _hook: {fileID: 971960891}
   _lineWidth: 0.05
   _lineColor: {r: 0.9433962, g: 0.9433962, b: 0.9433962, a: 1}
   _segmentCount: 20
@@ -1060,6 +1152,90 @@ Transform:
   m_Children: []
   m_Father: {fileID: 455201143}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1785033090
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1785033091}
+  - component: {fileID: 1785033092}
+  m_Layer: 0
+  m_Name: Waiting
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1785033091
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1785033090}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 971960888}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &1785033092
+SpriteRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1785033090}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 19
+  m_Sprite: {fileID: 21300000, guid: d4c9d9e4f80434cd595f032f048d1816, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 1, y: 1}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_MaskInteraction: 0
+  m_SpriteSortPoint: 0
 --- !u!1 &1850517348
 GameObject:
   m_ObjectHideFlags: 0
@@ -1239,3 +1415,4 @@ SceneRoots:
   - {fileID: 534629021}
   - {fileID: 1043775946}
   - {fileID: 971960888}
+  - {fileID: 524199085}

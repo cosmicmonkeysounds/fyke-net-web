@@ -4,7 +4,7 @@ namespace Hook
 {
     /// <summary>
     /// Renders the fishing line from a start point to the hook's line anchor.
-    /// Uses LineRenderer for the visual representation.
+    /// Automatically enables/disables based on Hook mode.
     /// </summary>
     [RequireComponent(typeof(LineRenderer))]
     public class FishingLine : MonoBehaviour
@@ -36,7 +36,21 @@ namespace Hook
         public Hook TargetHook
         {
             get => _hook;
-            set => _hook = value;
+            set
+            {
+                // Unsubscribe from old hook
+                if (_hook != null)
+                    _hook.OnModeChanged -= OnHookModeChanged;
+
+                _hook = value;
+
+                // Subscribe to new hook
+                if (_hook != null)
+                {
+                    _hook.OnModeChanged += OnHookModeChanged;
+                    OnHookModeChanged(_hook.CurrentMode);
+                }
+            }
         }
 
         private void Awake()
@@ -44,6 +58,31 @@ namespace Hook
             _lineRenderer = GetComponent<LineRenderer>();
             SetupLineRenderer();
             _linePoints = new Vector3[_segmentCount];
+        }
+
+        private void Start()
+        {
+            // Subscribe to hook mode changes
+            if (_hook != null)
+            {
+                _hook.OnModeChanged += OnHookModeChanged;
+                // Initialize based on current hook mode
+                OnHookModeChanged(_hook.CurrentMode);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            // Unsubscribe from hook
+            if (_hook != null)
+                _hook.OnModeChanged -= OnHookModeChanged;
+        }
+
+        private void OnHookModeChanged(HookMode mode)
+        {
+            // Line is only visible in underwater modes
+            bool showLine = mode != HookMode.Surface;
+            _lineRenderer.enabled = showLine;
         }
 
         private void SetupLineRenderer()
@@ -59,6 +98,7 @@ namespace Hook
         private void Update()
         {
             if (_startPoint == null || _hook == null) return;
+            if (!_lineRenderer.enabled) return;
 
             _swayPhase += Time.deltaTime * _swaySpeed;
             UpdateLinePoints();
