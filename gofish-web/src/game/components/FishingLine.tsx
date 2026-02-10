@@ -1,74 +1,69 @@
 'use client';
 
-import { useRef, useMemo, useState } from 'react';
+import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Line } from '@react-three/drei';
+import { Line2 } from 'three/examples/jsm/lines/Line2.js';
+import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { Vector3 } from 'three';
+import { Line } from '@react-three/drei';
 import { HookMode } from '../types';
-import { GAME_CONFIG, COLORS } from '../constants';
+import { GAME_CONFIG } from '../constants';
 
 interface FishingLineProps {
-  hookPosition: Vector3;
-  hookMode: HookMode;
+  hookPositionRef: React.MutableRefObject<Vector3>;
+  hookModeRef: React.MutableRefObject<HookMode>;
 }
 
-export function FishingLine({ hookPosition, hookMode }: FishingLineProps) {
+export function FishingLine({ hookPositionRef, hookModeRef }: FishingLineProps) {
   const timeRef = useRef(0);
-  const [points, setPoints] = useState<[number, number, number][]>([[0, 0, 0], [0, 1, 0]]);
+  const pointsRef = useRef<[number, number, number][]>([[0, 5, 0], [0, 0, 0]]);
 
-  const isSurface = hookMode === HookMode.SURFACE;
-
-  // Line start point (top of screen, at water line)
-  const startY = GAME_CONFIG.waterLineY + 5;
-
-  // Generate line points with catenary curve and sway
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     timeRef.current += delta;
 
-    let newPoints: [number, number, number][];
+    const hookPosition = hookPositionRef.current;
+    const isSurface = hookModeRef.current === HookMode.SURFACE;
+
+    const startY = GAME_CONFIG.waterLineY + 10;
+    const startX = hookPosition.x * 0.3;
 
     if (isSurface) {
-      // Simple vertical line to bobber
-      newPoints = [
-        [hookPosition.x, GAME_CONFIG.waterLineY + 2, 0],
-        [hookPosition.x, hookPosition.y + 0.3, 0],
+      pointsRef.current = [
+        [startX, startY, 0],
+        [hookPosition.x, hookPosition.y + 0.2, 0],
       ];
     } else {
-      // Catenary curve with subtle sway
-      const segments = 20;
-      newPoints = [];
+      const segments = 12;
+      const newPoints: [number, number, number][] = [];
 
-      const slack = 0.5;
-      const swayAmplitude = 0.1;
-      const swayFrequency = 1;
+      const slack = 0.8;
+      const swayAmplitude = 0.06;
+      const swayFrequency = 0.8;
 
       for (let i = 0; i <= segments; i++) {
         const t = i / segments;
-
-        // Interpolate between start and hook position
-        const x = hookPosition.x * t;
+        const x = startX + (hookPosition.x - startX) * t;
         let y = startY + (hookPosition.y - startY) * t;
-
-        // Add catenary sag
         y -= Math.sin(t * Math.PI) * slack;
 
-        // Add subtle sway
-        const swayOffset = Math.sin(timeRef.current * swayFrequency + t * Math.PI * 2) * swayAmplitude * (1 - Math.abs(t - 0.5) * 2);
+        const swayOffset = Math.sin(timeRef.current * swayFrequency + t * Math.PI * 3) *
+                          swayAmplitude * Math.sin(t * Math.PI);
 
         newPoints.push([x + swayOffset, y, 0]);
       }
-    }
 
-    setPoints(newPoints);
+      pointsRef.current = newPoints;
+    }
   });
 
   return (
     <Line
-      points={points}
-      color={COLORS.line}
+      points={pointsRef.current}
+      color="#333333"
       lineWidth={1.5}
       transparent
-      opacity={isSurface ? 0.6 : 0.8}
+      opacity={0.7}
     />
   );
 }

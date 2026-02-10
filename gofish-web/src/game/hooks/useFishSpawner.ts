@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useMemo } from 'react';
 import { Vector3, Vector2 } from 'three';
 import { FishState } from '../types';
 import { GAME_CONFIG, EEL_CONFIG, MINNOW_CONFIG } from '../constants';
@@ -15,86 +15,111 @@ function randomRange(min: number, max: number): number {
   return Math.random() * (max - min) + min;
 }
 
+// Pool size - fixed number of fish for performance
+const EEL_COUNT = 15;
+const MINNOW_COUNT = 20;
+
 export function useFishSpawner() {
-  const [fish, setFish] = useState<FishState[]>([]);
-  const initialized = useRef(false);
+  // Create fish pool once with useMemo
+  const initialFish = useMemo(() => {
+    const fish: FishState[] = [];
 
-  const spawnFish = useCallback(() => {
-    const newFish: FishState[] = [];
-    const spawnSamples = 50;
+    // Spawn eels - distributed by depth (more at bottom)
+    for (let i = 0; i < EEL_COUNT; i++) {
+      const depth = Math.pow(Math.random(), 0.5); // Bias toward bottom
+      const y = lerp(GAME_CONFIG.waterLineY - 2, GAME_CONFIG.waterLineY - GAME_CONFIG.playAreaHeight + 2, depth);
+      const x = randomRange(-GAME_CONFIG.playAreaWidth / 2 + 1, GAME_CONFIG.playAreaWidth / 2 - 1);
+      const z = randomRange(EEL_CONFIG.zRange[0], EEL_CONFIG.zRange[1]);
 
-    for (let i = 0; i < spawnSamples; i++) {
-      const depth = i / spawnSamples;
-      const y = lerp(GAME_CONFIG.waterLineY - 1, GAME_CONFIG.waterLineY - GAME_CONFIG.playAreaHeight, depth);
-
-      // Spawn eels
-      const eelDensity = EEL_CONFIG.densityCurve(depth) * EEL_CONFIG.densityMultiplier;
-      if (Math.random() < eelDensity) {
-        const z = randomRange(EEL_CONFIG.zRange[0], EEL_CONFIG.zRange[1]);
-        const x = randomRange(-GAME_CONFIG.playAreaWidth / 2, GAME_CONFIG.playAreaWidth / 2);
-
-        newFish.push({
-          id: generateId(),
-          position: new Vector3(x, y, z),
-          velocity: new Vector2(0, 0),
-          targetPosition: null,
-          facingRight: Math.random() > 0.5,
-          wobblePhase: Math.random() * Math.PI * 2,
-          isHooked: false,
-          type: 'eel',
-          hookPointOffset: new Vector2(randomRange(-0.5, 0.5), randomRange(-0.2, 0.2)),
-        });
-      }
-
-      // Spawn minnows
-      const minnowDensity = MINNOW_CONFIG.densityCurve(depth) * MINNOW_CONFIG.densityMultiplier;
-      if (Math.random() < minnowDensity) {
-        const z = randomRange(MINNOW_CONFIG.zRange[0], MINNOW_CONFIG.zRange[1]);
-        const x = randomRange(-GAME_CONFIG.playAreaWidth / 2, GAME_CONFIG.playAreaWidth / 2);
-
-        newFish.push({
-          id: generateId(),
-          position: new Vector3(x, y, z),
-          velocity: new Vector2(0, 0),
-          targetPosition: null,
-          facingRight: Math.random() > 0.5,
-          wobblePhase: Math.random() * Math.PI * 2,
-          isHooked: false,
-          type: 'minnow',
-          hookPointOffset: new Vector2(0, 0),
-        });
-      }
+      fish.push({
+        id: generateId(),
+        position: new Vector3(x, y, z),
+        velocity: new Vector2(0, 0),
+        targetPosition: null,
+        facingRight: Math.random() > 0.5,
+        wobblePhase: Math.random() * Math.PI * 2,
+        isHooked: false,
+        type: 'eel',
+        hookPointOffset: new Vector2(randomRange(-0.3, 0.3), randomRange(-0.1, 0.1)),
+      });
     }
 
-    setFish(newFish);
+    // Spawn minnows - distributed by depth (more at top)
+    for (let i = 0; i < MINNOW_COUNT; i++) {
+      const depth = Math.pow(Math.random(), 2); // Bias toward top
+      const y = lerp(GAME_CONFIG.waterLineY - 1, GAME_CONFIG.waterLineY - GAME_CONFIG.playAreaHeight + 2, depth);
+      const x = randomRange(-GAME_CONFIG.playAreaWidth / 2 + 1, GAME_CONFIG.playAreaWidth / 2 - 1);
+      const z = randomRange(MINNOW_CONFIG.zRange[0], MINNOW_CONFIG.zRange[1]);
+
+      fish.push({
+        id: generateId(),
+        position: new Vector3(x, y, z),
+        velocity: new Vector2(0, 0),
+        targetPosition: null,
+        facingRight: Math.random() > 0.5,
+        wobblePhase: Math.random() * Math.PI * 2,
+        isHooked: false,
+        type: 'minnow',
+        hookPointOffset: new Vector2(0, 0),
+      });
+    }
+
+    return fish;
   }, []);
 
-  useEffect(() => {
-    if (!initialized.current) {
-      initialized.current = true;
-      spawnFish();
-    }
-  }, [spawnFish]);
+  const [fish, setFish] = useState<FishState[]>(initialFish);
+  const fishRef = useRef<Map<string, FishState>>(new Map());
+
+  // Initialize ref map
+  useMemo(() => {
+    fishRef.current.clear();
+    initialFish.forEach(f => fishRef.current.set(f.id, f));
+  }, [initialFish]);
 
   const updateFish = useCallback((id: string, updates: Partial<FishState>) => {
-    setFish(prev => prev.map(f =>
-      f.id === id ? { ...f, ...updates } : f
-    ));
+    const existing = fishRef.current.get(id);
+    if (existing) {
+      Object.assign(existing, updates);
+    }
   }, []);
 
   const removeFish = useCallback((id: string) => {
+    fishRef.current.delete(id);
     setFish(prev => prev.filter(f => f.id !== id));
   }, []);
 
   const getFishById = useCallback((id: string) => {
-    return fish.find(f => f.id === id);
-  }, [fish]);
+    return fishRef.current.get(id);
+  }, []);
+
+  const respawnFish = useCallback((type: 'eel' | 'minnow') => {
+    const config = type === 'eel' ? EEL_CONFIG : MINNOW_CONFIG;
+    const depth = type === 'eel' ? Math.pow(Math.random(), 0.5) : Math.pow(Math.random(), 2);
+    const y = lerp(GAME_CONFIG.waterLineY - 2, GAME_CONFIG.waterLineY - GAME_CONFIG.playAreaHeight + 2, depth);
+    const x = randomRange(-GAME_CONFIG.playAreaWidth / 2 + 1, GAME_CONFIG.playAreaWidth / 2 - 1);
+    const z = randomRange(config.zRange[0], config.zRange[1]);
+
+    const newFish: FishState = {
+      id: generateId(),
+      position: new Vector3(x, y, z),
+      velocity: new Vector2(0, 0),
+      targetPosition: null,
+      facingRight: Math.random() > 0.5,
+      wobblePhase: Math.random() * Math.PI * 2,
+      isHooked: false,
+      type,
+      hookPointOffset: new Vector2(randomRange(-0.3, 0.3), randomRange(-0.1, 0.1)),
+    };
+
+    fishRef.current.set(newFish.id, newFish);
+    setFish(prev => [...prev, newFish]);
+  }, []);
 
   return {
     fish,
-    spawnFish,
     updateFish,
     removeFish,
     getFishById,
+    respawnFish,
   };
 }

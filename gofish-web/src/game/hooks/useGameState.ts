@@ -1,38 +1,64 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
-import { Vector3, Vector2 } from 'three';
+import { useState, useCallback, useRef, useEffect } from 'react';
+import { Vector3 } from 'three';
 import { GameState, HookMode, FishState, ScoreState } from '../types';
 import { GAME_CONFIG } from '../constants';
 
 export function useGameState() {
-  const [gameState, setGameState] = useState<GameState>(GameState.WAITING);
-  const [hookMode, setHookMode] = useState<HookMode>(HookMode.SURFACE);
-  const [hookPosition, setHookPosition] = useState<Vector3>(new Vector3(0, GAME_CONFIG.waterLineY, 0));
-  const [hookedFish, setHookedFish] = useState<FishState | null>(null);
-  const [score, setScore] = useState<ScoreState>({ score: 0, isOnline: false, isLocked: false });
-  const [cameraY, setCameraY] = useState<number>(5);
-  const [isMouseDown, setIsMouseDown] = useState<boolean>(false);
-
+  // Use refs for frequently updated values to avoid re-renders
+  const gameStateRef = useRef<GameState>(GameState.WAITING);
+  const hookModeRef = useRef<HookMode>(HookMode.SURFACE);
+  const hookPositionRef = useRef<Vector3>(new Vector3(0, GAME_CONFIG.waterLineY, 0));
+  const hookedFishRef = useRef<FishState | null>(null);
+  const isMouseDownRef = useRef<boolean>(false);
   const castAnimationRef = useRef<number | null>(null);
 
-  const fetchScore = useCallback(async () => {
+  // Only score needs to trigger UI updates
+  const [score, setScore] = useState<ScoreState>({ score: 0, isOnline: false, isLocked: false });
+
+  // Force update trigger for UI state changes (game state, instructions)
+  const [, forceUpdate] = useState(0);
+
+  // Stable fetch that won't cause re-renders
+  const fetchScoreRef = useRef<(() => Promise<void>) | null>(null);
+  fetchScoreRef.current = async () => {
     try {
-      const response = await fetch(GAME_CONFIG.apiEndpoint);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3000);
+
+      const response = await fetch(GAME_CONFIG.apiEndpoint, {
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+
       if (response.ok) {
         const data = await response.json();
-        setScore({
-          score: data.score ?? 0,
-          isOnline: true,
-          isLocked: data.locked ?? false,
+        setScore(prev => {
+          // Only update if score actually changed
+          if (prev.score !== data.score || prev.isOnline !== true) {
+            return {
+              score: data.score ?? prev.score,
+              isOnline: true,
+              isLocked: data.locked ?? false,
+            };
+          }
+          return prev;
         });
       }
     } catch {
-      setScore(prev => ({ ...prev, isOnline: false }));
+      // Silently fail - don't update state on error to avoid re-renders
     }
+  };
+
+  const fetchScore = useCallback(() => {
+    fetchScoreRef.current?.();
   }, []);
 
   const addScore = useCallback(async (amount: number = 1) => {
+    // Optimistically update local score
+    setScore(prev => ({ ...prev, score: prev.score + amount }));
+
     try {
       const response = await fetch(GAME_CONFIG.apiEndpoint, {
         method: 'POST',
@@ -41,25 +67,24 @@ export function useGameState() {
       });
       if (response.ok) {
         const data = await response.json();
-        setScore({
-          score: data.score ?? score.score + amount,
+        setScore(prev => ({
+          ...prev,
+          score: data.score ?? prev.score,
           isOnline: true,
-          isLocked: false,
-        });
+        }));
       }
     } catch {
-      // Fallback to local score increment
-      setScore(prev => ({ ...prev, score: prev.score + amount, isOnline: false }));
+      // Keep optimistic update
     }
-  }, [score.score]);
+  }, []);
 
   const startCast = useCallback(() => {
-    if (gameState !== GameState.WAITING) return;
+    if (gameStateRef.current !== GameState.WAITING) return;
 
-    setGameState(GameState.CASTING);
+    gameStateRef.current = GameState.CASTING;
+    forceUpdate(n => n + 1);
 
-    // Cast animation - hook moves off screen then transitions to underwater
-    const startX = hookPosition.x;
+    const startX = hookPositionRef.current.x;
     const direction = Math.random() > 0.5 ? 1 : -1;
     const targetX = direction * (GAME_CONFIG.playAreaWidth / 2 + 2);
     const duration = 500;
@@ -68,71 +93,83 @@ export function useGameState() {
     const animate = () => {
       const elapsed = Date.now() - startTime;
       const t = Math.min(elapsed / duration, 1);
-      const eased = 1 - Math.pow(1 - t, 3); // Ease out cubic
+      const eased = 1 - Math.pow(1 - t, 3);
 
       const newX = startX + (targetX - startX) * eased;
-      setHookPosition(new Vector3(newX, GAME_CONFIG.waterLineY, 0));
+      hookPositionRef.current.set(newX, GAME_CONFIG.waterLineY, 0);
 
       if (t < 1) {
         castAnimationRef.current = requestAnimationFrame(animate);
       } else {
-        // Transition to fishing state
-        setGameState(GameState.FISHING);
-        setHookMode(HookMode.UNDERWATER_IDLE);
-        setHookPosition(new Vector3(0, GAME_CONFIG.waterLineY - 3, 0));
-        setCameraY(-5);
+        gameStateRef.current = GameState.FISHING;
+        hookModeRef.current = HookMode.UNDERWATER_IDLE;
+        hookPositionRef.current.set(0, GAME_CONFIG.waterLineY - 3, 0);
+        forceUpdate(n => n + 1);
       }
     };
 
     castAnimationRef.current = requestAnimationFrame(animate);
-  }, [gameState, hookPosition.x]);
+  }, []);
 
   const returnToWaiting = useCallback(() => {
-    setGameState(GameState.WAITING);
-    setHookMode(HookMode.SURFACE);
-    setHookPosition(new Vector3(0, GAME_CONFIG.waterLineY, 0));
-    setCameraY(5);
-    setHookedFish(null);
-    setIsMouseDown(false);
+    gameStateRef.current = GameState.WAITING;
+    hookModeRef.current = HookMode.SURFACE;
+    hookPositionRef.current.set(0, GAME_CONFIG.waterLineY, 0);
+    hookedFishRef.current = null;
+    isMouseDownRef.current = false;
+    forceUpdate(n => n + 1);
   }, []);
 
   const hookFish = useCallback((fish: FishState) => {
-    setHookedFish(fish);
-    setHookMode(HookMode.UNDERWATER_REELING);
+    hookedFishRef.current = fish;
+    hookModeRef.current = HookMode.UNDERWATER_REELING;
+    forceUpdate(n => n + 1);
   }, []);
 
   const releaseFish = useCallback((success: boolean) => {
     if (success) {
       addScore(1);
-    }
-    setHookedFish(null);
-    if (success) {
       returnToWaiting();
     } else {
-      setHookMode(HookMode.UNDERWATER_IDLE);
+      hookModeRef.current = HookMode.UNDERWATER_IDLE;
     }
+    hookedFishRef.current = null;
+    forceUpdate(n => n + 1);
   }, [addScore, returnToWaiting]);
 
   const updateHookPosition = useCallback((worldPos: Vector3) => {
-    setHookPosition(worldPos);
+    hookPositionRef.current.copy(worldPos);
   }, []);
 
   const setMouseDown = useCallback((down: boolean) => {
-    setIsMouseDown(down);
-    if (gameState === GameState.FISHING && !hookedFish) {
-      setHookMode(down ? HookMode.UNDERWATER_CATCHING : HookMode.UNDERWATER_IDLE);
+    isMouseDownRef.current = down;
+    if (gameStateRef.current === GameState.FISHING && !hookedFishRef.current) {
+      hookModeRef.current = down ? HookMode.UNDERWATER_CATCHING : HookMode.UNDERWATER_IDLE;
     }
-  }, [gameState, hookedFish]);
+  }, []);
+
+  // Setup polling interval once
+  useEffect(() => {
+    fetchScore();
+    const interval = setInterval(fetchScore, 5000);
+    return () => clearInterval(interval);
+  }, [fetchScore]);
 
   return {
-    // State
-    gameState,
-    hookMode,
-    hookPosition,
-    hookedFish,
+    // State (refs for performance, accessed directly)
+    gameState: gameStateRef.current,
+    hookMode: hookModeRef.current,
+    hookPosition: hookPositionRef.current,
+    hookedFish: hookedFishRef.current,
     score,
-    cameraY,
-    isMouseDown,
+    isMouseDown: isMouseDownRef.current,
+
+    // Refs for direct access in useFrame
+    gameStateRef,
+    hookModeRef,
+    hookPositionRef,
+    hookedFishRef,
+    isMouseDownRef,
 
     // Actions
     startCast,
@@ -141,9 +178,7 @@ export function useGameState() {
     releaseFish,
     updateHookPosition,
     setMouseDown,
-    fetchScore,
     addScore,
-    setCameraY,
   };
 }
 

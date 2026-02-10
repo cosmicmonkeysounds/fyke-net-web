@@ -1,61 +1,72 @@
 'use client';
 
-import { useRef, useEffect } from 'react';
-import { useFrame } from '@react-three/fiber';
-import { Group, Vector2, Vector3 } from 'three';
-import { FishState, FishConfig } from '../types';
-import { EEL_CONFIG, MINNOW_CONFIG, GAME_CONFIG, COLORS } from '../constants';
-import { randomRange, clamp, moveToward } from '../utils/math';
+import { useRef, useMemo } from 'react';
+import { useFrame, useLoader } from '@react-three/fiber';
+import { Sprite, Vector3, TextureLoader } from 'three';
+import { FishState, FishConfig, HookMode } from '../types';
+import { EEL_CONFIG, MINNOW_CONFIG, GAME_CONFIG } from '../constants';
 
 interface FishProps {
   fish: FishState;
-  hookPosition: Vector3;
-  isCatching: boolean;
+  hookPositionRef: React.MutableRefObject<Vector3>;
+  isCatchingRef: React.MutableRefObject<HookMode>;
   onHooked: (fish: FishState) => void;
   onUpdate: (id: string, updates: Partial<FishState>) => void;
 }
 
-export function Fish({ fish, hookPosition, isCatching, onHooked, onUpdate }: FishProps) {
-  const groupRef = useRef<Group>(null);
-  const behaviorRef = useRef<{
-    targetX: number;
-    waitUntil: number;
-    movingRight: boolean;
-  }>({
+function randomRange(min: number, max: number): number {
+  return Math.random() * (max - min) + min;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate }: FishProps) {
+  const spriteRef = useRef<Sprite>(null);
+  const behaviorRef = useRef({
     targetX: fish.position.x,
     waitUntil: 0,
     movingRight: fish.facingRight,
+    initialized: false,
   });
 
   const config: FishConfig = fish.type === 'eel' ? EEL_CONFIG : MINNOW_CONFIG;
 
-  // Initialize behavior
-  useEffect(() => {
-    const bounds = {
-      minX: -GAME_CONFIG.playAreaWidth / 2 + 1,
-      maxX: GAME_CONFIG.playAreaWidth / 2 - 1,
-    };
+  const texture = useLoader(
+    TextureLoader,
+    fish.type === 'eel' ? '/assets/Eel@2x.png' : '/assets/BGMinnow@2x.png'
+  );
 
-    // Set initial target
-    const direction = behaviorRef.current.movingRight ? 1 : -1;
-    const distance = randomRange(
-      config.progressAmountRange[0],
-      config.progressAmountRange[1]
-    ) * GAME_CONFIG.playAreaWidth;
-
-    behaviorRef.current.targetX = clamp(
-      fish.position.x + direction * distance,
-      bounds.minX,
-      bounds.maxX
-    );
-  }, [fish.position.x, config]);
+  const scale = useMemo(() => {
+    return fish.type === 'eel' ? [2.5, 0.8, 1] as const : [0.6, 0.4, 1] as const;
+  }, [fish.type]);
 
   useFrame((state, delta) => {
-    if (!groupRef.current || fish.isHooked) {
-      // If hooked, just update visual position
-      if (groupRef.current && fish.isHooked) {
-        groupRef.current.position.copy(fish.position);
-      }
+    if (!spriteRef.current) return;
+
+    const behavior = behaviorRef.current;
+    const currentTime = state.clock.elapsedTime;
+
+    // Initialize behavior once
+    if (!behavior.initialized) {
+      behavior.initialized = true;
+      const direction = behavior.movingRight ? 1 : -1;
+      const distance = randomRange(2, 5);
+      behavior.targetX = clamp(
+        fish.position.x + direction * distance,
+        -GAME_CONFIG.playAreaWidth / 2 + 1,
+        GAME_CONFIG.playAreaWidth / 2 - 1
+      );
+    }
+
+    // If hooked, just follow the hook
+    if (fish.isHooked) {
+      spriteRef.current.position.set(
+        fish.position.x,
+        fish.position.y,
+        fish.position.z
+      );
       return;
     }
 
@@ -64,202 +75,82 @@ export function Fish({ fish, hookPosition, isCatching, onHooked, onUpdate }: Fis
       maxX: GAME_CONFIG.playAreaWidth / 2 - 1,
     };
 
-    const behavior = behaviorRef.current;
-    const currentTime = state.clock.elapsedTime;
-
     // Check if we should wait
     if (currentTime < behavior.waitUntil) {
-      // Just wobble in place
-      const wobble = Math.sin(fish.wobblePhase + currentTime * config.wobbleFrequency) *
-        config.wobbleAmplitude * 0.3;
-      groupRef.current.position.y = fish.position.y + wobble * 0.1;
-      groupRef.current.position.x = fish.position.x;
-      groupRef.current.position.z = fish.position.z;
+      const wobble = Math.sin(fish.wobblePhase + currentTime * config.wobbleFrequency) * 0.05;
+      spriteRef.current.position.y = fish.position.y + wobble;
       return;
     }
 
     // Move toward target
     const distToTarget = Math.abs(behavior.targetX - fish.position.x);
 
-    if (distToTarget < 0.1) {
-      // Reached target, pick new behavior
+    if (distToTarget < 0.2) {
       if (Math.random() < config.waitChance) {
-        // Wait for a bit
         behavior.waitUntil = currentTime + randomRange(
           config.waitDurationRange[0],
           config.waitDurationRange[1]
         );
       }
 
-      // Possibly turn around at edges or randomly
       if (fish.position.x <= bounds.minX + 0.5 ||
           fish.position.x >= bounds.maxX - 0.5 ||
           Math.random() < 0.3) {
         behavior.movingRight = !behavior.movingRight;
-        onUpdate(fish.id, { facingRight: behavior.movingRight });
       }
 
-      // Pick new target
       const direction = behavior.movingRight ? 1 : -1;
-      const distance = randomRange(
-        config.progressAmountRange[0],
-        config.progressAmountRange[1]
-      ) * GAME_CONFIG.playAreaWidth * 0.5;
-
-      const yVariation = randomRange(
-        config.yVariationRange[0],
-        config.yVariationRange[1]
-      );
-
+      const distance = randomRange(2, 6);
       behavior.targetX = clamp(
         fish.position.x + direction * distance,
         bounds.minX,
         bounds.maxX
       );
 
-      // Update Y with variation
-      const newY = clamp(
-        fish.position.y + yVariation * 0.5,
-        GAME_CONFIG.waterLineY - GAME_CONFIG.playAreaHeight + 1,
+      const yVariation = randomRange(-0.3, 0.3);
+      fish.position.y = clamp(
+        fish.position.y + yVariation,
+        GAME_CONFIG.waterLineY - GAME_CONFIG.playAreaHeight + 2,
         GAME_CONFIG.waterLineY - 1
       );
-
-      onUpdate(fish.id, {
-        position: new Vector3(fish.position.x, newY, fish.position.z),
-      });
     } else {
-      // Move toward target with wobble
       const moveSpeed = config.speed * delta;
-      const newX = moveToward(fish.position.x, behavior.targetX, moveSpeed);
+      const direction = behavior.targetX > fish.position.x ? 1 : -1;
+      fish.position.x += direction * moveSpeed;
 
-      // Calculate wobble perpendicular to movement
       const wobblePhase = fish.wobblePhase + delta * config.wobbleFrequency * Math.PI * 2;
-      const wobbleY = Math.sin(wobblePhase) * config.wobbleAmplitude * 0.1;
-
-      const newPosition = new Vector3(
-        newX,
-        fish.position.y + wobbleY,
-        fish.position.z
-      );
-
-      // Update velocity for visual reference
-      const velocity = new Vector2(
-        (newX - fish.position.x) / delta,
-        wobbleY / delta
-      );
-
-      onUpdate(fish.id, {
-        position: newPosition,
-        velocity,
-        wobblePhase: wobblePhase % (Math.PI * 2),
-      });
+      fish.wobblePhase = wobblePhase % (Math.PI * 2);
     }
 
-    // Update visual position
-    groupRef.current.position.copy(fish.position);
-    groupRef.current.scale.x = fish.facingRight ? 1 : -1;
+    // Update sprite
+    spriteRef.current.position.set(fish.position.x, fish.position.y, fish.position.z);
+    spriteRef.current.scale.x = behavior.movingRight ? scale[0] : -scale[0];
 
-    // Check for hook collision when catching
-    if (isCatching && !fish.isHooked && fish.type === 'eel') {
-      const distance = Math.sqrt(
-        Math.pow(hookPosition.x - fish.position.x, 2) +
-        Math.pow(hookPosition.y - fish.position.y, 2)
-      );
+    // Check for hook collision (only eels, only when catching)
+    const isCatching = isCatchingRef.current === HookMode.UNDERWATER_CATCHING;
+    if (isCatching && fish.type === 'eel') {
+      const hookPos = hookPositionRef.current;
+      const dx = hookPos.x - fish.position.x;
+      const dy = hookPos.y - fish.position.y;
+      const distance = Math.sqrt(dx * dx + dy * dy);
 
-      if (distance < GAME_CONFIG.hookCatchRadius) {
+      if (distance < GAME_CONFIG.hookCatchRadius + 0.5) {
         onHooked(fish);
       }
     }
   });
 
-  // Visual representation
-  const isEel = fish.type === 'eel';
-  const bodyColor = isEel ? COLORS.eel : COLORS.minnow;
-  const lightColor = isEel ? COLORS.eelLight : COLORS.minnowLight;
-
   return (
-    <group
-      ref={groupRef}
-      position={fish.position}
-      scale={[fish.facingRight ? 1 : -1, 1, 1]}
+    <sprite
+      ref={spriteRef}
+      position={[fish.position.x, fish.position.y, fish.position.z]}
+      scale={[scale[0], scale[1], scale[2]]}
     >
-      {isEel ? (
-        // Eel body - elongated snake-like
-        <group rotation={[0, 0, Math.PI / 2]}>
-          {/* Main body - multiple segments for eel look */}
-          <mesh position={[0, 0, 0]}>
-            <cylinderGeometry args={[0.12, 0.15, 0.8, 12]} />
-            <meshStandardMaterial color={bodyColor} />
-          </mesh>
-          <mesh position={[0, 0.5, 0]}>
-            <cylinderGeometry args={[0.1, 0.12, 0.5, 12]} />
-            <meshStandardMaterial color={bodyColor} />
-          </mesh>
-          <mesh position={[0, -0.5, 0]}>
-            <cylinderGeometry args={[0.15, 0.12, 0.5, 12]} />
-            <meshStandardMaterial color={bodyColor} />
-          </mesh>
-
-          {/* Head */}
-          <mesh position={[0, 0.85, 0]}>
-            <sphereGeometry args={[0.1, 12, 12]} />
-            <meshStandardMaterial color={lightColor} />
-          </mesh>
-
-          {/* Eye */}
-          <mesh position={[0.06, 0.88, 0.06]}>
-            <sphereGeometry args={[0.03, 8, 8]} />
-            <meshBasicMaterial color="#000000" />
-          </mesh>
-
-          {/* Tail fin */}
-          <mesh position={[0, -0.85, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <coneGeometry args={[0.15, 0.25, 4]} />
-            <meshStandardMaterial color={lightColor} transparent opacity={0.8} />
-          </mesh>
-
-          {/* Dorsal fin */}
-          <mesh position={[0, 0, 0.1]} rotation={[0, 0, 0]}>
-            <boxGeometry args={[0.02, 0.8, 0.15]} />
-            <meshStandardMaterial color={lightColor} transparent opacity={0.6} />
-          </mesh>
-        </group>
-      ) : (
-        // Minnow body - small compact fish
-        <group rotation={[0, 0, Math.PI / 2]}>
-          {/* Body */}
-          <mesh>
-            <sphereGeometry args={[0.12, 16, 12]} />
-            <meshStandardMaterial color={bodyColor} />
-          </mesh>
-
-          {/* Tail */}
-          <mesh position={[0, -0.18, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <coneGeometry args={[0.1, 0.15, 3]} />
-            <meshStandardMaterial color={lightColor} />
-          </mesh>
-
-          {/* Eye */}
-          <mesh position={[0.06, 0.06, 0.08]}>
-            <sphereGeometry args={[0.025, 8, 8]} />
-            <meshBasicMaterial color="#000000" />
-          </mesh>
-
-          {/* Dorsal fin */}
-          <mesh position={[0, 0.02, 0.1]} rotation={[0, 0, 0]}>
-            <boxGeometry args={[0.01, 0.08, 0.08]} />
-            <meshStandardMaterial color={lightColor} transparent opacity={0.7} />
-          </mesh>
-        </group>
-      )}
-
-      {/* Hooked indicator */}
-      {fish.isHooked && (
-        <mesh position={[0, 0.5, 0]}>
-          <sphereGeometry args={[0.08, 8, 8]} />
-          <meshBasicMaterial color="#ff0000" />
-        </mesh>
-      )}
-    </group>
+      <spriteMaterial
+        map={texture}
+        transparent
+        opacity={fish.isHooked ? 0.8 : 1}
+      />
+    </sprite>
   );
 }
