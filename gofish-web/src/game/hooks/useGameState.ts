@@ -10,6 +10,7 @@ export function useGameState() {
   const gameStateRef = useRef<GameState>(GameState.WAITING);
   const hookModeRef = useRef<HookMode>(HookMode.SURFACE);
   const hookPositionRef = useRef<Vector3>(new Vector3(0, getConfig().playArea.waterLineY, 0));
+  const hookJoltForceRef = useRef<Vector3>(new Vector3(0, 0, 0));
   const hookedFishRef = useRef<FishState | null>(null);
   const isMouseDownRef = useRef<boolean>(false);
   const castAnimationRef = useRef<number | null>(null);
@@ -167,6 +168,7 @@ export function useGameState() {
     gameStateRef,
     hookModeRef,
     hookPositionRef,
+    hookJoltForceRef,
     hookedFishRef,
     isMouseDownRef,
 

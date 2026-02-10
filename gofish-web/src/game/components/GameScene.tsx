@@ -61,6 +61,7 @@ function GameContent({
   gameStateRef,
   hookModeRef,
   hookPositionRef,
+  hookJoltForceRef,
   hookedFishRef,
   isMouseDownRef,
   lineAnchorRef,
@@ -78,6 +79,7 @@ function GameContent({
   gameStateRef: React.MutableRefObject<GameState>;
   hookModeRef: React.MutableRefObject<HookMode>;
   hookPositionRef: React.MutableRefObject<Vector3>;
+  hookJoltForceRef: React.MutableRefObject<Vector3>;
   hookedFishRef: React.MutableRefObject<FishState | null>;
   isMouseDownRef: React.MutableRefObject<boolean>;
   lineAnchorRef: React.MutableRefObject<Vector3>;
@@ -145,6 +147,7 @@ function GameContent({
       />
       <Hook
         positionRef={hookPositionRef}
+        joltForceRef={hookJoltForceRef}
         modeRef={hookModeRef}
         gameStateRef={gameStateRef}
         onPositionUpdate={updateHookPosition}
@@ -159,6 +162,7 @@ function GameContent({
             key={f.id}
             fish={f}
             hookPositionRef={hookPositionRef}
+            hookJoltForceRef={hookJoltForceRef}
             isCatchingRef={hookModeRef}
             onHooked={handleFishHooked}
             onUpdate={updateFish}
@@ -295,6 +299,7 @@ export function GameScene() {
             gameStateRef={gameState.gameStateRef}
             hookModeRef={gameState.hookModeRef}
             hookPositionRef={gameState.hookPositionRef}
+            hookJoltForceRef={gameState.hookJoltForceRef}
             hookedFishRef={gameState.hookedFishRef}
             isMouseDownRef={gameState.isMouseDownRef}
             lineAnchorRef={lineAnchorRef}

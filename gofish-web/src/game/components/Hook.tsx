@@ -8,6 +8,7 @@ import { getConfig } from '../hooks/useConfig';
 
 interface HookProps {
   positionRef: React.MutableRefObject<Vector3>;
+  joltForceRef: React.MutableRefObject<Vector3>;
   modeRef: React.MutableRefObject<HookMode>;
   gameStateRef: React.MutableRefObject<GameState>;
   onPositionUpdate: (position: Vector3) => void;
@@ -20,7 +21,7 @@ const raycaster = new Raycaster();
 const groundPlane = new Plane(new Vector3(0, 0, 1), 0);
 const intersectPoint = new Vector3();
 
-export function Hook({ positionRef, modeRef, gameStateRef, onPositionUpdate, isMouseDownRef, lineAnchorRef }: HookProps) {
+export function Hook({ positionRef, joltForceRef, modeRef, gameStateRef, onPositionUpdate, isMouseDownRef, lineAnchorRef }: HookProps) {
   const groupRef = useRef<Group>(null);
   const { camera, pointer, viewport } = useThree();
 
@@ -92,17 +93,31 @@ export function Hook({ positionRef, modeRef, gameStateRef, onPositionUpdate, isM
     const newX = position.x + (targetX - position.x) * Math.min(1, speed * delta);
     const newY = position.y + (targetY - position.y) * Math.min(1, speed * delta);
 
+    // Apply jolt forces from hooked fish
+    const joltForce = joltForceRef.current;
+    const joltedX = newX + joltForce.x;
+    const joltedY = newY + joltForce.y;
+
+    // Decay jolt forces (get joltDecay from eel config if available)
+    const joltDecay = cfg.fish.eel.hooked?.joltDecay ?? 0.92;
+    joltForce.x *= joltDecay;
+    joltForce.y *= joltDecay;
+
+    // Zero out tiny forces to prevent drift
+    if (Math.abs(joltForce.x) < 0.001) joltForce.x = 0;
+    if (Math.abs(joltForce.y) < 0.001) joltForce.y = 0;
+
     position.set(newX, newY, 0);
     onPositionUpdate(position);
 
-    // Update visual position
-    groupRef.current.position.copy(position);
+    // Update visual position (with jolt offset)
+    groupRef.current.position.set(joltedX, joltedY, 0);
 
-    // Update line anchor position (at the ball)
+    // Update line anchor position (at the ball, with jolt offset)
     const anchorOffset = hc.underwater.lineAnchorOffset;
     lineAnchorRef.current.set(
-      position.x + anchorOffset[0],
-      position.y + (isSurface ? 0 : anchorOffset[1]),
+      joltedX + anchorOffset[0],
+      joltedY + (isSurface ? 0 : anchorOffset[1]),
       anchorOffset[2]
     );
 

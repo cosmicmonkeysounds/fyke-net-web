@@ -82,7 +82,19 @@
       "aspectRatio": 8.345,
       "size": 0.5,
       "scale": 1.0,
-      "yRotationOffset": 0
+      "yRotationOffset": 0,
+      "hooked": {
+        "wriggleFrequencyRange": [2, 5],
+        "wriggleAmplitudeRange": [0.3, 1.2],
+        "wriggleInterpolationSpeed": 2.0,
+        "wriggleDecay": 0.98,
+        "joltChance": 0.02,
+        "joltStrengthMin": 1.0,
+        "joltStrengthMax": 10.0,
+        "joltAwayFromSurfaceBias": 0.7,
+        "joltCooldown": 0.3,
+        "joltDecay": 0.92
+      }
     },
     "minnow": {
       "speed": 5,

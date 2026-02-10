@@ -9,6 +9,7 @@ import { getConfig } from '../hooks/useConfig';
 interface FishProps {
   fish: FishState;
   hookPositionRef: React.MutableRefObject<Vector3>;
+  hookJoltForceRef: React.MutableRefObject<Vector3>;
   isCatchingRef: React.MutableRefObject<HookMode>;
   onHooked: (fish: FishState) => void;
   onUpdate: (id: string, updates: Partial<FishState>) => void;
@@ -22,7 +23,7 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate }: FishProps) {
+export function Fish({ fish, hookPositionRef, hookJoltForceRef, isCatchingRef, onHooked, onUpdate }: FishProps) {
   const meshRef = useRef<Mesh>(null);
   const behaviorRef = useRef({
     targetX: fish.position.x,
@@ -33,6 +34,16 @@ export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate 
     initialized: false,
     wasHooked: false,
     time: Math.random() * 100, // Offset for unique wobble phase
+    // Hooked behavior state
+    hookedTime: 0,
+    wriggleIntensity: 1.0,
+    lastJoltTime: 0,
+    // Wriggle interpolation state
+    currentFrequency: 8,
+    targetFrequency: 8,
+    currentAmplitude: 0.5,
+    targetAmplitude: 0.5,
+    nextWriggleChangeTime: 0,
   });
 
   const cfg = getConfig();
@@ -80,19 +91,101 @@ export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate 
       pickNewTarget(behavior, fish.position.x, bounds);
     }
 
-    // If hooked, snap to hook position
+    // If hooked, snap to hook position with wriggling/jolting behavior
     if (fish.isHooked) {
       const hookPos = hookPositionRef.current;
+      const hookedConfig = isEel ? getConfig().fish.eel.hooked : undefined;
 
       if (!behavior.wasHooked) {
         behavior.wasHooked = true;
+        behavior.hookedTime = 0;
+        behavior.wriggleIntensity = 1.0;
+        behavior.lastJoltTime = 0;
+        behavior.nextWriggleChangeTime = 0;
         fish.position.z = 0;
+
+        // Initialize wriggle values from ranges
+        if (hookedConfig) {
+          const freqRange = hookedConfig.wriggleFrequencyRange;
+          const ampRange = hookedConfig.wriggleAmplitudeRange;
+          behavior.currentFrequency = randomRange(freqRange[0], freqRange[1]);
+          behavior.targetFrequency = randomRange(freqRange[0], freqRange[1]);
+          behavior.currentAmplitude = randomRange(ampRange[0], ampRange[1]);
+          behavior.targetAmplitude = randomRange(ampRange[0], ampRange[1]);
+        }
       }
 
-      fish.position.x = hookPos.x + fish.hookPointOffset.x;
-      fish.position.y = hookPos.y - 0.5;
+      // Track time since hooked
+      behavior.hookedTime += delta;
+
+      // Base position attached to hook
+      const baseX = hookPos.x + fish.hookPointOffset.x;
+      const baseY = hookPos.y - 0.5;
+
+      // Apply wriggling behavior (eels only, if config exists)
+      let wriggleRotation = 0;
+      if (isEel && hookedConfig) {
+        // Decay wriggle intensity over time
+        behavior.wriggleIntensity *= Math.pow(hookedConfig.wriggleDecay, delta * 60);
+
+        // Periodically pick new wriggle targets and interpolate toward them
+        if (behavior.hookedTime >= behavior.nextWriggleChangeTime) {
+          const freqRange = hookedConfig.wriggleFrequencyRange;
+          const ampRange = hookedConfig.wriggleAmplitudeRange;
+          behavior.targetFrequency = randomRange(freqRange[0], freqRange[1]);
+          behavior.targetAmplitude = randomRange(ampRange[0], ampRange[1]);
+          behavior.nextWriggleChangeTime = behavior.hookedTime + randomRange(0.3, 1.0);
+        }
+
+        // Interpolate current values toward targets
+        const interpSpeed = hookedConfig.wriggleInterpolationSpeed * delta;
+        behavior.currentFrequency += (behavior.targetFrequency - behavior.currentFrequency) * interpSpeed;
+        behavior.currentAmplitude += (behavior.targetAmplitude - behavior.currentAmplitude) * interpSpeed;
+
+        // Calculate wriggle rotation on Z-axis using interpolated values
+        wriggleRotation = Math.sin(behavior.hookedTime * behavior.currentFrequency * Math.PI * 2)
+          * behavior.currentAmplitude
+          * behavior.wriggleIntensity;
+
+        // Check for random jolts
+        const timeSinceJolt = behavior.hookedTime - behavior.lastJoltTime;
+        if (timeSinceJolt > hookedConfig.joltCooldown && Math.random() < hookedConfig.joltChance) {
+          behavior.lastJoltTime = behavior.hookedTime;
+
+          // Reset wriggle intensity on jolt (eel is struggling again)
+          behavior.wriggleIntensity = Math.min(behavior.wriggleIntensity + 0.5, 1.0);
+
+          // Calculate jolt strength - scaled by current wriggle amplitude
+          const baseJoltStrength = randomRange(hookedConfig.joltStrengthMin, hookedConfig.joltStrengthMax);
+          const joltStrength = baseJoltStrength * (behavior.currentAmplitude / hookedConfig.wriggleAmplitudeRange[1]);
+          const joltAngle = Math.random() * Math.PI * 2;
+
+          // Apply surface bias - pull more toward negative Y (away from water line)
+          let joltX = Math.cos(joltAngle) * joltStrength;
+          let joltY = Math.sin(joltAngle) * joltStrength;
+
+          // Bias Y direction away from surface (more likely to pull down)
+          if (joltY > 0) {
+            joltY *= (1 - hookedConfig.joltAwayFromSurfaceBias);
+          } else {
+            joltY *= (1 + hookedConfig.joltAwayFromSurfaceBias * 0.5);
+          }
+
+          // Add forces to the shared hook jolt force ref
+          hookJoltForceRef.current.x += joltX;
+          hookJoltForceRef.current.y += joltY;
+        }
+      }
+
+      // Position fish at hook (hook visual already includes jolt offset)
+      fish.position.x = baseX;
+      fish.position.y = baseY;
 
       meshRef.current.position.set(fish.position.x, fish.position.y, fish.position.z);
+
+      // Apply wriggle rotation
+      meshRef.current.rotation.z = wriggleRotation;
+
       return;
     } else {
       behavior.wasHooked = false;
