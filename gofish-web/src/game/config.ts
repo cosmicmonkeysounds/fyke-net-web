@@ -6,7 +6,9 @@ export const CONFIG = {
   // PLAY AREA
   // ===================
   playArea: {
-    width: 20,
+    // Note: Actual play width is determined by viewport at runtime
+    // This is used as a max/fallback for spawning fish
+    maxSpawnWidth: 12, // Conservative width for fish spawning (works on phones ~600px+)
     height: 180, // Tall play area for deep scrolling (slightly less than water bg)
     waterLineY: 0,
   },
@@ -36,6 +38,9 @@ export const CONFIG = {
       width: 60,
       height: 197.2, // 60 * (12640/3846) to preserve aspect
       z: -1,
+      // Horizontal tiling and scroll animation
+      tileX: 3, // How many times to tile horizontally
+      scrollSpeed: 0.02, // How fast to scroll (units per second)
     },
     // BGSky@2x.png: 3838 x 2822 (aspect: 0.735 height/width)
     sky: {

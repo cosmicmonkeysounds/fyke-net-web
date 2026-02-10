@@ -52,6 +52,9 @@ export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate 
     const behavior = behaviorRef.current;
     const currentTime = state.clock.elapsedTime;
 
+    // Use viewport width for bounds (dynamic per device)
+    const halfWidth = state.viewport.width / 2;
+
     // Initialize behavior once
     if (!behavior.initialized) {
       behavior.initialized = true;
@@ -59,8 +62,8 @@ export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate 
       const distance = randomRange(2, 5);
       behavior.targetX = clamp(
         fish.position.x + direction * distance,
-        -CONFIG.playArea.width / 2 + 1,
-        CONFIG.playArea.width / 2 - 1
+        -halfWidth + 1,
+        halfWidth - 1
       );
     }
 
@@ -90,8 +93,8 @@ export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate 
     }
 
     const bounds = {
-      minX: -CONFIG.playArea.width / 2 + 1,
-      maxX: CONFIG.playArea.width / 2 - 1,
+      minX: -halfWidth + 1,
+      maxX: halfWidth - 1,
     };
 
     // Check if we should wait

@@ -27,7 +27,7 @@ export function useFishSpawner() {
     for (let i = 0; i < CONFIG.fish.eelCount; i++) {
       const depth = Math.pow(Math.random(), 0.5); // Bias toward bottom
       const y = lerp(playArea.waterLineY - 2, playArea.waterLineY - playArea.height + 2, depth);
-      const x = randomRange(-playArea.width / 2 + 1, playArea.width / 2 - 1);
+      const x = randomRange(-playArea.maxSpawnWidth / 2 + 1, playArea.maxSpawnWidth / 2 - 1);
       const z = randomRange(eelConfig.zRange[0], eelConfig.zRange[1]);
 
       fish.push({
@@ -47,7 +47,7 @@ export function useFishSpawner() {
     for (let i = 0; i < CONFIG.fish.minnowCount; i++) {
       const depth = Math.pow(Math.random(), 2); // Bias toward top
       const y = lerp(playArea.waterLineY - 1, playArea.waterLineY - playArea.height + 2, depth);
-      const x = randomRange(-playArea.width / 2 + 1, playArea.width / 2 - 1);
+      const x = randomRange(-playArea.maxSpawnWidth / 2 + 1, playArea.maxSpawnWidth / 2 - 1);
       const z = randomRange(minnowConfig.zRange[0], minnowConfig.zRange[1]);
 
       fish.push({
@@ -96,7 +96,7 @@ export function useFishSpawner() {
     const fishConfig = type === 'eel' ? CONFIG.fish.eel : CONFIG.fish.minnow;
     const depth = type === 'eel' ? Math.pow(Math.random(), 0.5) : Math.pow(Math.random(), 2);
     const y = lerp(playArea.waterLineY - 2, playArea.waterLineY - playArea.height + 2, depth);
-    const x = randomRange(-playArea.width / 2 + 1, playArea.width / 2 - 1);
+    const x = randomRange(-playArea.maxSpawnWidth / 2 + 1, playArea.maxSpawnWidth / 2 - 1);
     const z = randomRange(fishConfig.zRange[0], fishConfig.zRange[1]);
 
     const newFish: FishState = {

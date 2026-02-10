@@ -22,7 +22,7 @@ const intersectPoint = new Vector3();
 
 export function Hook({ positionRef, modeRef, gameStateRef, onPositionUpdate, isMouseDownRef, lineAnchorRef }: HookProps) {
   const groupRef = useRef<Group>(null);
-  const { camera, pointer } = useThree();
+  const { camera, pointer, viewport } = useThree();
 
   // Load textures
   const surfaceArrowTex = useLoader(TextureLoader, '/assets/SurfaceArrow@2x.png');
@@ -37,9 +37,23 @@ export function Hook({ positionRef, modeRef, gameStateRef, onPositionUpdate, isM
   useFrame((_, delta) => {
     if (!groupRef.current) return;
 
-    const mode = modeRef.current;
     const gameState = gameStateRef.current;
     const position = positionRef.current;
+    const isMouseDown = isMouseDownRef.current;
+
+    // Determine hook mode based on actual state (self-correcting)
+    let mode = modeRef.current;
+    if (gameState === GameState.FISHING) {
+      // When underwater, mode is determined by mouse state
+      // This self-corrects if events got out of sync
+      if (isMouseDown) {
+        mode = HookMode.UNDERWATER_CATCHING;
+      } else if (mode === HookMode.UNDERWATER_CATCHING) {
+        // Only transition to idle if we were catching
+        mode = HookMode.UNDERWATER_IDLE;
+      }
+      modeRef.current = mode;
+    }
 
     const isSurface = mode === HookMode.SURFACE;
     const isActive = mode === HookMode.UNDERWATER_CATCHING || mode === HookMode.UNDERWATER_REELING;
@@ -53,8 +67,10 @@ export function Hook({ positionRef, modeRef, gameStateRef, onPositionUpdate, isM
     raycaster.setFromCamera(pointer, camera);
     raycaster.ray.intersectPlane(groundPlane, intersectPoint);
 
-    const targetX = Math.max(-CONFIG.playArea.width / 2 + 0.5,
-                    Math.min(CONFIG.playArea.width / 2 - 0.5, intersectPoint.x));
+    // Use viewport width for bounds (dynamic per device)
+    const halfWidth = viewport.width / 2;
+    const targetX = Math.max(-halfWidth + 0.5,
+                    Math.min(halfWidth - 0.5, intersectPoint.x));
 
     let targetY: number;
 

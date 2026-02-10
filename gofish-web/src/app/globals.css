@@ -27,17 +27,43 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
   cursor: none;
+  /* Prevent all selection and text interactions */
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  /* Prevent touch callouts and highlights */
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Hide cursor in game canvas */
+/* Hide cursor and prevent interactions in game canvas */
 canvas {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   cursor: none !important;
+  /* Prevent dragging */
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+
+/* Prevent image dragging */
+img, sprite {
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-drag: none;
 }
 
 /* Allow cursor on title screen */
 .cursor-pointer {
   cursor: pointer !important;
+}
+
+/* Game container - prevent all unwanted interactions */
+.game-container {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
 }

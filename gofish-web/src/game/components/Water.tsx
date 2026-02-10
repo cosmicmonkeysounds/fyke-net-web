@@ -1,12 +1,26 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useMemo } from 'react';
 import { useFrame, useLoader } from '@react-three/fiber';
-import { Mesh, TextureLoader } from 'three';
+import { Mesh, TextureLoader, RepeatWrapping, ClampToEdgeWrapping } from 'three';
 import { CONFIG } from '../config';
 
 export function Water() {
   const texture = useLoader(TextureLoader, '/assets/BGWater@2x.png');
+
+  // Configure texture for horizontal tiling
+  useMemo(() => {
+    const { water } = CONFIG.backgrounds;
+    texture.wrapS = RepeatWrapping; // Tile horizontally
+    texture.wrapT = ClampToEdgeWrapping; // Don't tile vertically
+    texture.repeat.set(water.tileX, 1);
+  }, [texture]);
+
+  // Animate horizontal scroll
+  useFrame((_, delta) => {
+    const { water } = CONFIG.backgrounds;
+    texture.offset.x += water.scrollSpeed * delta;
+  });
 
   const { water } = CONFIG.backgrounds;
   // Position so top of water aligns with water line
@@ -35,7 +49,7 @@ export function WaterSurface() {
       ref={meshRef}
       position={[0, CONFIG.playArea.waterLineY, 0]}
     >
-      <planeGeometry args={[CONFIG.playArea.width * 2, 0.15]} />
+      <planeGeometry args={[60, 0.15]} />
       <meshBasicMaterial color="#4a9ecf" transparent opacity={0.9} />
     </mesh>
   );

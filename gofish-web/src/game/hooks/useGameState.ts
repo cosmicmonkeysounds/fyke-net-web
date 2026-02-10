@@ -143,9 +143,8 @@ export function useGameState() {
 
   const setMouseDown = useCallback((down: boolean) => {
     isMouseDownRef.current = down;
-    if (gameStateRef.current === GameState.FISHING && !hookedFishRef.current) {
-      hookModeRef.current = down ? HookMode.UNDERWATER_CATCHING : HookMode.UNDERWATER_IDLE;
-    }
+    // Hook mode is now self-corrected in Hook.tsx useFrame based on isMouseDownRef
+    // This prevents desync issues from missed/spurious pointer events on mobile
   }, []);
 
   // Setup polling interval once

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useCallback, useState, Suspense } from 'react';
+import { useRef, useCallback, useState, Suspense, useEffect } from 'react';
 import { Canvas, useFrame, useThree, ThreeEvent } from '@react-three/fiber';
 import { Preload, useTexture, OrthographicCamera } from '@react-three/drei';
 import { Vector3 } from 'three';
@@ -166,13 +166,13 @@ function GameContent({
       </Suspense>
 
       <mesh
-        position={[0, 0, 10]}
+        position={[0, -CONFIG.playArea.height / 2, 10]}
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
         onPointerCancel={handlePointerUp}
       >
-        <planeGeometry args={[100, 100]} />
+        <planeGeometry args={[100, CONFIG.playArea.height + 50]} />
         <meshBasicMaterial visible={false} transparent opacity={0} />
       </mesh>
     </>
@@ -184,6 +184,33 @@ export function GameScene() {
   const fishSpawner = useFishSpawner();
   const [showTitle, setShowTitle] = useState(true);
   const lineAnchorRef = useRef(new Vector3(0, CONFIG.playArea.waterLineY, 0));
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Prevent unwanted browser interactions
+  useEffect(() => {
+    const preventDefault = (e: Event) => {
+      e.preventDefault();
+      return false;
+    };
+
+    const preventSelect = (e: Event) => {
+      e.preventDefault();
+      return false;
+    };
+
+    // Prevent context menu (right-click)
+    document.addEventListener('contextmenu', preventDefault);
+    // Prevent drag start
+    document.addEventListener('dragstart', preventDefault);
+    // Prevent selection
+    document.addEventListener('selectstart', preventSelect);
+
+    return () => {
+      document.removeEventListener('contextmenu', preventDefault);
+      document.removeEventListener('dragstart', preventDefault);
+      document.removeEventListener('selectstart', preventSelect);
+    };
+  }, []);
 
   const handleStart = useCallback(() => {
     setShowTitle(false);
@@ -203,7 +230,13 @@ export function GameScene() {
   const frustumSize = 15;
 
   return (
-    <div className="w-full h-screen relative select-none overflow-hidden cursor-none">
+    <div
+      ref={containerRef}
+      className="w-full h-screen relative select-none overflow-hidden cursor-none game-container"
+      onContextMenu={(e) => e.preventDefault()}
+      onDragStart={(e) => e.preventDefault()}
+      onSelectCapture={(e) => e.preventDefault()}
+    >
       {showTitle && (
         <div
           className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-gradient-to-b from-sky-500 to-blue-900 cursor-pointer"
