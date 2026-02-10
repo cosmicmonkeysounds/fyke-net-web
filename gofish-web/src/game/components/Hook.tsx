@@ -1,10 +1,10 @@
 'use client';
 
-import { useRef, useMemo } from 'react';
+import { useRef } from 'react';
 import { useFrame, useThree, useLoader } from '@react-three/fiber';
 import { Group, Vector3, Raycaster, Plane, Sprite, SpriteMaterial, TextureLoader } from 'three';
 import { HookMode, GameState } from '../types';
-import { GAME_CONFIG } from '../constants';
+import { CONFIG } from '../config';
 
 interface HookProps {
   positionRef: React.MutableRefObject<Vector3>;
@@ -32,6 +32,8 @@ export function Hook({ positionRef, modeRef, gameStateRef, onPositionUpdate, isM
   const ballActiveTex = useLoader(TextureLoader, '/assets/HookBallActive@2x.png');
   const ballInactiveTex = useLoader(TextureLoader, '/assets/HookBallInactive@2x.png');
 
+  const hookConfig = CONFIG.hook;
+
   useFrame((_, delta) => {
     if (!groupRef.current) return;
 
@@ -43,24 +45,24 @@ export function Hook({ positionRef, modeRef, gameStateRef, onPositionUpdate, isM
     const isActive = mode === HookMode.UNDERWATER_CATCHING || mode === HookMode.UNDERWATER_REELING;
 
     // Determine follow speed
-    let speed = GAME_CONFIG.hookFollowSpeed;
-    if (mode === HookMode.UNDERWATER_CATCHING) speed = GAME_CONFIG.hookCatchingFollowSpeed;
-    if (mode === HookMode.UNDERWATER_REELING) speed = GAME_CONFIG.hookReelingFollowSpeed;
+    let speed = hookConfig.followSpeed;
+    if (mode === HookMode.UNDERWATER_CATCHING) speed = hookConfig.catchingFollowSpeed;
+    if (mode === HookMode.UNDERWATER_REELING) speed = hookConfig.reelingFollowSpeed;
 
     // Use raycaster to get proper world position at z=0 plane
     raycaster.setFromCamera(pointer, camera);
     raycaster.ray.intersectPlane(groundPlane, intersectPoint);
 
-    const targetX = Math.max(-GAME_CONFIG.playAreaWidth / 2 + 0.5,
-                    Math.min(GAME_CONFIG.playAreaWidth / 2 - 0.5, intersectPoint.x));
+    const targetX = Math.max(-CONFIG.playArea.width / 2 + 0.5,
+                    Math.min(CONFIG.playArea.width / 2 - 0.5, intersectPoint.x));
 
     let targetY: number;
 
     if (gameState === GameState.WAITING) {
-      targetY = GAME_CONFIG.waterLineY;
+      targetY = CONFIG.playArea.waterLineY;
     } else if (gameState === GameState.FISHING) {
-      targetY = Math.max(GAME_CONFIG.waterLineY - GAME_CONFIG.playAreaHeight + 2,
-                Math.min(GAME_CONFIG.waterLineY + 2, intersectPoint.y));
+      targetY = Math.max(CONFIG.playArea.waterLineY - CONFIG.playArea.height + 2,
+                Math.min(CONFIG.playArea.waterLineY + 2, intersectPoint.y));
     } else {
       targetY = position.y;
     }
@@ -76,7 +78,12 @@ export function Hook({ positionRef, modeRef, gameStateRef, onPositionUpdate, isM
     groupRef.current.position.copy(position);
 
     // Update line anchor position (at the ball)
-    lineAnchorRef.current.set(position.x, position.y + (isSurface ? 0 : 0.6), 0);
+    const anchorOffset = hookConfig.underwater.lineAnchorOffset;
+    lineAnchorRef.current.set(
+      position.x + anchorOffset[0],
+      position.y + (isSurface ? 0 : anchorOffset[1]),
+      anchorOffset[2]
+    );
 
     // Update visibility and textures
     const surfaceSprite = groupRef.current.children[0] as Sprite;
@@ -104,27 +111,42 @@ export function Hook({ positionRef, modeRef, gameStateRef, onPositionUpdate, isM
     }
   });
 
+  const { surface, underwater } = hookConfig;
+
   return (
-    <group ref={groupRef} position={[0, GAME_CONFIG.waterLineY, 0]}>
+    <group ref={groupRef} position={[0, CONFIG.playArea.waterLineY, 0]}>
       {/* Surface arrow */}
-      <sprite scale={[1.2, 1.2, 1]} visible={true}>
+      <sprite
+        scale={surface.scale}
+        position={surface.position}
+        visible={true}
+      >
         <spriteMaterial map={surfaceArrowTex} transparent />
       </sprite>
 
       {/* Underwater hook group */}
       <group visible={false}>
         {/* Hook wire - connects ball to hook */}
-        <sprite position={[0, 0.1, 0]} scale={[0.3, 0.8, 1]}>
+        <sprite
+          position={underwater.wire.position}
+          scale={underwater.wire.scale}
+        >
           <spriteMaterial map={hookWireTex} transparent />
         </sprite>
 
         {/* Hook barb */}
-        <sprite position={[0, -0.3, 0]} scale={[0.6, 0.6, 1]}>
+        <sprite
+          position={underwater.hook.position}
+          scale={underwater.hook.scale}
+        >
           <spriteMaterial map={hookInactiveTex} transparent />
         </sprite>
 
-        {/* Ball at top (line connects here) */}
-        <sprite position={[0, 0.6, 0]} scale={[0.4, 0.4, 1]}>
+        {/* Ball at top (line anchor) */}
+        <sprite
+          position={underwater.ball.position}
+          scale={underwater.ball.scale}
+        >
           <spriteMaterial map={ballInactiveTex} transparent />
         </sprite>
       </group>

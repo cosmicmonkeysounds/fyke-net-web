@@ -2,7 +2,7 @@
 
 import { useRef, useCallback, useState, Suspense } from 'react';
 import { Canvas, useFrame, useThree, ThreeEvent } from '@react-three/fiber';
-import { Preload, useTexture } from '@react-three/drei';
+import { Preload, useTexture, OrthographicCamera } from '@react-three/drei';
 import { Vector3 } from 'three';
 import { useGameState } from '../hooks/useGameState';
 import { useFishSpawner } from '../hooks/useFishSpawner';
@@ -12,7 +12,7 @@ import { FishingLine } from './FishingLine';
 import { Fish } from './Fish';
 import { ScoreDisplay } from './ScoreDisplay';
 import { GameState, HookMode, FishState } from '../types';
-import { GAME_CONFIG } from '../constants';
+import { CONFIG } from '../config';
 
 // Preload textures
 function TexturePreloader() {
@@ -36,21 +36,20 @@ function CameraController({ hookPositionRef, gameStateRef }: {
   gameStateRef: React.MutableRefObject<GameState>;
 }) {
   const { camera } = useThree();
-  const targetY = useRef(5);
+  const targetY = useRef(CONFIG.camera.surfaceY);
 
   useFrame(() => {
     if (gameStateRef.current === GameState.WAITING) {
-      targetY.current = 5;
+      targetY.current = CONFIG.camera.surfaceY;
     } else if (gameStateRef.current === GameState.FISHING) {
       const hookY = hookPositionRef.current.y;
       const desiredY = hookY + 2;
-      const minY = GAME_CONFIG.waterLineY - GAME_CONFIG.playAreaHeight + 8;
-      const maxY = GAME_CONFIG.waterLineY + 3;
-      targetY.current = Math.max(minY, Math.min(maxY, desiredY));
+      targetY.current = Math.max(CONFIG.camera.minY, Math.min(CONFIG.camera.maxY, desiredY));
     }
 
-    camera.position.y += (targetY.current - camera.position.y) * 0.08;
-    camera.position.z = 15;
+    // Smooth camera movement
+    camera.position.y += (targetY.current - camera.position.y) * CONFIG.camera.panSpeed;
+    camera.position.z = CONFIG.camera.distance;
     camera.position.x = 0;
   });
 
@@ -106,7 +105,7 @@ function GameContent({
 
     const hookedFish = hookedFishRef.current;
     if (hookedFish) {
-      const success = hookPositionRef.current.y >= GAME_CONFIG.waterLineY - 0.3;
+      const success = hookPositionRef.current.y >= CONFIG.playArea.waterLineY - 0.3;
 
       if (success) {
         removeFish(hookedFish.id);
@@ -127,8 +126,8 @@ function GameContent({
 
   return (
     <>
-      <ambientLight intensity={0.7} />
-      <directionalLight position={[5, 10, 5]} intensity={0.6} />
+      <ambientLight intensity={0.8} />
+      <directionalLight position={[0, 10, 10]} intensity={0.5} />
 
       <CameraController
         hookPositionRef={hookPositionRef}
@@ -167,7 +166,7 @@ function GameContent({
       </Suspense>
 
       <mesh
-        position={[0, 0, 5]}
+        position={[0, 0, 10]}
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
@@ -184,7 +183,7 @@ export function GameScene() {
   const gameState = useGameState();
   const fishSpawner = useFishSpawner();
   const [showTitle, setShowTitle] = useState(true);
-  const lineAnchorRef = useRef(new Vector3(0, GAME_CONFIG.waterLineY, 0));
+  const lineAnchorRef = useRef(new Vector3(0, CONFIG.playArea.waterLineY, 0));
 
   const handleStart = useCallback(() => {
     setShowTitle(false);
@@ -199,6 +198,9 @@ export function GameScene() {
       return 'Hold near an eel to hook it';
     }
   };
+
+  // Calculate orthographic camera frustum based on viewport
+  const frustumSize = 15;
 
   return (
     <div className="w-full h-screen relative select-none overflow-hidden cursor-none">
@@ -238,7 +240,13 @@ export function GameScene() {
       )}
 
       <Canvas
-        camera={{ position: [0, 5, 15], fov: 50 }}
+        orthographic
+        camera={{
+          zoom: 50,
+          position: [0, CONFIG.camera.surfaceY, CONFIG.camera.distance],
+          near: 0.1,
+          far: 100,
+        }}
         style={{
           background: 'linear-gradient(to bottom, #87ceeb, #1a4a6e)',
           touchAction: 'none',
