@@ -44,8 +44,15 @@ export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate 
     fish.type === 'eel' ? '/assets/Eel@2x.png' : '/assets/BGMinnow@2x.png'
   );
 
-  const scale = useMemo(() => {
-    return fishConfig.scale;
+  // Calculate dimensions from aspect ratio, size, and scale modifier
+  const dimensions = useMemo(() => {
+    const aspect = fishConfig.aspectRatio || 1;
+    const size = fishConfig.size || 1;
+    const scale = fishConfig.scale || 1;
+    return {
+      width: size * aspect * scale,
+      height: size * scale,
+    };
   }, [fishConfig]);
 
   useFrame((state, delta) => {
@@ -160,7 +167,7 @@ export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate 
       fish.position.z
     );
 
-    // Face the direction of movement - rotate Y axis by 180 degrees to flip
+    // Face the direction of movement - rotate Y axis by 180 degrees to flip left/right
     const headingRight = behavior.targetX > fish.position.x;
 
     // Eels face right by default (rotation.y = 0), flip when swimming left (rotation.y = PI)
@@ -170,6 +177,13 @@ export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate 
     } else {
       meshRef.current.rotation.y = headingRight ? Math.PI : 0;
     }
+
+    // Rotate on Z-axis to orient fish toward Y direction (tilt up/down as they swim)
+    // Use velocity to determine tilt angle, clamp to reasonable range
+    const tiltAmount = clamp(behavior.velocityY * 0.5, -0.4, 0.4);
+    // Flip tilt direction when fish is facing left
+    const tiltDirection = headingRight ? 1 : -1;
+    meshRef.current.rotation.z = tiltAmount * tiltDirection;
 
     // Check for hook collision (only eels, only when catching)
     const isCatching = isCatchingRef.current === HookMode.UNDERWATER_CATCHING;
@@ -193,8 +207,9 @@ export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate 
     if (currentX > bounds.maxX - 2) preferRight = false;
 
     const direction = preferRight ? 1 : -1;
-    // Longer distances for more natural swimming
-    const distance = randomRange(isEel ? 6 : 3, isEel ? 15 : 8);
+    // X distance from config xRange
+    const xRange = fishConfig.xRange || [3, 10];
+    const distance = randomRange(xRange[0], xRange[1]);
 
     behavior.targetX = clamp(
       currentX + direction * distance,
@@ -202,8 +217,9 @@ export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate 
       bounds.maxX
     );
 
-    // Gentle Y variation (keep subtle)
-    const yVariation = randomRange(isEel ? -1.0 : -0.4, isEel ? 1.0 : 0.4);
+    // Y variation from config yRange
+    const yRange = fishConfig.yRange || [-1, 1];
+    const yVariation = randomRange(yRange[0], yRange[1]);
     behavior.targetY = clamp(
       fish.position.y + yVariation,
       bounds.minY,
@@ -215,9 +231,8 @@ export function Fish({ fish, hookPositionRef, isCatchingRef, onHooked, onUpdate 
     <mesh
       ref={meshRef}
       position={[fish.position.x, fish.position.y, fish.position.z]}
-      scale={[scale[0], scale[1], 1]}
     >
-      <planeGeometry args={[1, 1]} />
+      <planeGeometry args={[dimensions.width, dimensions.height]} />
       <meshBasicMaterial
         map={texture}
         transparent

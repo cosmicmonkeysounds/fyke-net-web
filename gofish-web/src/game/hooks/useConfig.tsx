@@ -82,7 +82,11 @@ export interface GameConfig {
       waitChance: number;
       waitDurationRange: [number, number];
       zRange: [number, number];
-      scale: [number, number, number];
+      xRange: [number, number];
+      yRange: [number, number];
+      aspectRatio: number;
+      size: number;
+      scale: number;
       yRotationOffset: number;
     };
     minnow: {
@@ -92,7 +96,11 @@ export interface GameConfig {
       waitChance: number;
       waitDurationRange: [number, number];
       zRange: [number, number];
-      scale: [number, number, number];
+      xRange: [number, number];
+      yRange: [number, number];
+      aspectRatio: number;
+      size: number;
+      scale: number;
       yRotationOffset: number;
     };
   };
@@ -124,8 +132,8 @@ const DEFAULT_CONFIG: GameConfig = {
   line: { segments: 15, slack: 1.0, swayAmplitude: 0.05, swayFrequency: 0.6, color: '#222222', opacity: 0.8, startYOffset: 12 },
   fish: {
     eelCount: 15, minnowCount: 20,
-    eel: { speed: 3, wobbleAmplitude: 0.8, wobbleFrequency: 2, waitChance: 0.8, waitDurationRange: [0.3, 1.0], zRange: [1, 4], scale: [2.5, 0.8, 1], yRotationOffset: 0 },
-    minnow: { speed: 5, wobbleAmplitude: 0.3, wobbleFrequency: 5, waitChance: 0.5, waitDurationRange: [0.2, 0.6], zRange: [2, 6], scale: [0.6, 0.4, 1], yRotationOffset: Math.PI },
+    eel: { speed: 3, wobbleAmplitude: 0.8, wobbleFrequency: 2, waitChance: 0.8, waitDurationRange: [0.3, 1.0], zRange: [0.5, 2.5], xRange: [6, 15], yRange: [-1.5, 1.5], aspectRatio: 8.345, size: 0.5, scale: 1.0, yRotationOffset: 0 },
+    minnow: { speed: 5, wobbleAmplitude: 0.3, wobbleFrequency: 5, waitChance: 0.5, waitDurationRange: [0.2, 0.6], zRange: [3, 7], xRange: [3, 8], yRange: [-0.5, 0.5], aspectRatio: 5.0, size: 0.25, scale: 1.0, yRotationOffset: Math.PI },
   },
   score: { apiEndpoint: 'https://johnjaniganmills.ca/eels/score_api.php', pollInterval: 5000, fetchTimeout: 3000 },
 };
