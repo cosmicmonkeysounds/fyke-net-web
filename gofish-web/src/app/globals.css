@@ -60,6 +60,12 @@ img, sprite {
   cursor: pointer !important;
 }
 
+/* Allow cursor on trap page */
+.cursor-visible,
+.cursor-visible canvas {
+  cursor: auto !important;
+}
+
 /* Game container - prevent all unwanted interactions */
 .game-container {
   user-select: none;

@@ -155,7 +155,7 @@ const DEFAULT_CONFIG: GameConfig = {
 };
 
 // Shared config ref that can be updated at runtime
-const configRef = { current: DEFAULT_CONFIG };
+export const configRef = { current: DEFAULT_CONFIG };
 
 // Config context
 const ConfigContext = createContext<{
@@ -193,6 +193,11 @@ export function ConfigProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // Refresh from the current configRef (for in-memory updates from debug panel)
+  const refreshConfig = useCallback(async () => {
+    setConfig({ ...configRef.current });
+  }, []);
+
   useEffect(() => {
     fetchConfig().then(() => setLoaded(true));
   }, [fetchConfig]);
@@ -201,7 +206,7 @@ export function ConfigProvider({ children }: { children: React.ReactNode }) {
     return null; // Or a loading spinner
   }
 
-  const contextValue = { config, refreshConfig: fetchConfig };
+  const contextValue = { config, refreshConfig };
 
   return (
     <ConfigContext.Provider value={contextValue}>

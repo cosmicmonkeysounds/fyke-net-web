@@ -148,6 +148,13 @@ export function useGameState() {
     // This prevents desync issues from missed/spurious pointer events on mobile
   }, []);
 
+  // Trigger countdown to zero (for debug reset)
+  const triggerScoreReset = useCallback(() => {
+    // Force a re-fetch which will get the new 0 score from server
+    // and trigger the countdown animation in ScoreDisplay
+    fetchScore();
+  }, [fetchScore]);
+
   // Setup polling interval once
   useEffect(() => {
     fetchScore();
@@ -180,6 +187,7 @@ export function useGameState() {
     updateHookPosition,
     setMouseDown,
     addScore,
+    triggerScoreReset,
   };
 }
 

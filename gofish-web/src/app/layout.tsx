@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Go Fish - Eel Catching Game",
-  description: "Hook eels and catch them to add to the global scoreboard!",
+  title: "Fyke Net",
+  description: "An interactive eel fishing experience",
 };
 
 export default function RootLayout({

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useCallback, useState, Suspense, useEffect, MutableRefObject } from 'react';
+import { useRef, useCallback, useState, Suspense, useEffect, RefObject } from 'react';
 import { Canvas, useFrame, useThree, ThreeEvent } from '@react-three/fiber';
 import { Preload, useTexture, OrthographicCamera } from '@react-three/drei';
 import { Vector3 } from 'three';
@@ -13,11 +13,12 @@ import { Fish } from './Fish';
 import { ScoreDisplay } from './ScoreDisplay';
 import { GameState, HookMode, FishState } from '../types';
 import { getConfig, useConfig } from '../hooks/useConfig';
+import { DebugPanel, useDebugMode } from './DebugPanel';
 
 // Hook to handle window/document blur events to prevent stuck eels
 function useWindowBlurHandler(
-  hookedFishRef: MutableRefObject<FishState | null>,
-  hookPositionRef: MutableRefObject<Vector3>,
+  hookedFishRef: RefObject<FishState | null>,
+  hookPositionRef: RefObject<Vector3>,
   setMouseDown: (down: boolean) => void,
   releaseFish: (success: boolean) => void,
   removeFish: (id: string) => void,
@@ -91,8 +92,8 @@ function TexturePreloader() {
 }
 
 function CameraController({ hookPositionRef, gameStateRef, showTitle }: {
-  hookPositionRef: React.MutableRefObject<Vector3>;
-  gameStateRef: React.MutableRefObject<GameState>;
+  hookPositionRef: React.RefObject<Vector3>;
+  gameStateRef: React.RefObject<GameState>;
   showTitle: boolean;
 }) {
   const { camera, viewport } = useThree();
@@ -140,13 +141,13 @@ function GameContent({
   removeFish,
   respawnFish,
 }: {
-  gameStateRef: React.MutableRefObject<GameState>;
-  hookModeRef: React.MutableRefObject<HookMode>;
-  hookPositionRef: React.MutableRefObject<Vector3>;
-  hookJoltForceRef: React.MutableRefObject<Vector3>;
-  hookedFishRef: React.MutableRefObject<FishState | null>;
-  isMouseDownRef: React.MutableRefObject<boolean>;
-  lineAnchorRef: React.MutableRefObject<Vector3>;
+  gameStateRef: React.RefObject<GameState>;
+  hookModeRef: React.RefObject<HookMode>;
+  hookPositionRef: React.RefObject<Vector3>;
+  hookJoltForceRef: React.RefObject<Vector3>;
+  hookedFishRef: React.RefObject<FishState | null>;
+  isMouseDownRef: React.RefObject<boolean>;
+  lineAnchorRef: React.RefObject<Vector3>;
   showTitle: boolean;
   startCast: () => void;
   hookFish: (fish: FishState) => void;
@@ -273,6 +274,7 @@ export function GameScene() {
   const { config } = useConfig();
   const lineAnchorRef = useRef(new Vector3(0, config.playArea.waterLineY, 0));
   const containerRef = useRef<HTMLDivElement>(null);
+  const isDebug = useDebugMode();
 
   // Prevent unwanted browser interactions
   useEffect(() => {
@@ -331,8 +333,8 @@ export function GameScene() {
       onSelectCapture={(e) => e.preventDefault()}
     >
       {showTitle && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center cursor-auto">
-          <h1 className="w-[87.5%] text-center text-6xl md:text-8xl font-bold text-red-500 ">
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-12 -translate-y-16 cursor-auto">
+          <h1 className="w-[87.5%] text-center text-6xl md:text-8xl font-bold text-red-500">
             Fyke Net
           </h1>
           <button
@@ -387,8 +389,7 @@ export function GameScene() {
                 className="text-gray-500 leading-relaxed"
                 style={{ fontSize: '20px', marginBottom: '56px' }}
               >
-                Fyke Net is an interactive experience exploring the tradition of eel fishing.
-                Catch eels and add to the global count.
+                Fyke Net is an interactive installation that blhasdhasdhjjah sjdhajshdajsndajsd hajsn jashdjnasd lorem ipsusdyuasyd jhsjd hajshdjnasmdmnasdashud 
               </p>
 
               {/* Divider */}
@@ -397,22 +398,29 @@ export function GameScene() {
               {/* Katherine */}
               <div style={{ marginBottom: '56px' }}>
                 <h3
-                  className="font-semibold text-gray-900"
+                  className="font-semibold"
                   style={{ fontSize: '28px', marginBottom: '8px' }}
                 >
-                  Katherine
+                  <a
+                    href="https://kdrae.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-gray-900 hover:text-red-500 transition-colors"
+                  >
+                    Katherine Diemert
+                  </a>
                 </h3>
                 <p
                   className="uppercase text-gray-400"
                   style={{ fontSize: '13px', letterSpacing: '0.15em', marginBottom: '20px' }}
                 >
-                  Art & Creative Direction
+                  something goes here
                 </p>
                 <p
                   className="text-gray-500 leading-relaxed"
                   style={{ fontSize: '17px' }}
                 >
-                  Katherine created the visual world of Fyke Net — the eels, the water, and everything in between.
+                  other things go here
                 </p>
               </div>
 
@@ -422,22 +430,29 @@ export function GameScene() {
               {/* John */}
               <div>
                 <h3
-                  className="font-semibold text-gray-900"
+                  className="font-semibold"
                   style={{ fontSize: '28px', marginBottom: '8px' }}
                 >
-                  John
+                  <a
+                    href="https://johnjaniganmills.ca"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-gray-900 hover:text-red-500 transition-colors"
+                  >
+                    John Janigan-Mills
+                  </a>
                 </h3>
                 <p
                   className="uppercase text-gray-400"
                   style={{ fontSize: '13px', letterSpacing: '0.15em', marginBottom: '20px' }}
                 >
-                  Development
+                  i do code sometimes
                 </p>
                 <p
                   className="text-gray-500 leading-relaxed"
                   style={{ fontSize: '17px' }}
                 >
-                  John built the interactive experience, weaving together game mechanics and web technology.
+                  and i'll put stuff here
                 </p>
               </div>
             </div>
@@ -446,6 +461,13 @@ export function GameScene() {
       )}
 
       <ScoreDisplay score={gameState.score} />
+
+      {isDebug && (
+        <DebugPanel
+          onResetScore={gameState.triggerScoreReset}
+          onAddScore={gameState.triggerScoreReset}
+        />
+      )}
 
       {!showTitle && (
         <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 z-10 pointer-events-none">

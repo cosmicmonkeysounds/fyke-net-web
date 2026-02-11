@@ -201,12 +201,19 @@ try {
 
         // Handle absolute score set
         if (isset($input['score'])) {
-            if (isLocked($state, $config)) {
+            // Allow force flag to bypass lock (for debug panel)
+            $force = isset($input['force']) && $input['force'] === true;
+
+            if (!$force && isLocked($state, $config)) {
                 echo json_encode(buildResponse($state, $config, false, 'Score locked during animation'));
                 exit();
             }
 
             $state['score'] = min($config['maxScore'], max(0, (int)$input['score']));
+            // Clear any lock when force-setting score
+            if ($force) {
+                $state['lockUntil'] = 0;
+            }
             saveState($stateFile, $state);
 
             echo json_encode(buildResponse($state, $config));

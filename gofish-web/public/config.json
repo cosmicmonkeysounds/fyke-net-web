@@ -19,7 +19,7 @@
       "height": 197.2,
       "z": -1,
       "tileX": 3,
-      "scrollSpeed": 0.02
+      "scrollSpeed": 0.05
     },
     "sky": {
       "width": 40,
@@ -36,34 +36,73 @@
     "reelingFollowSpeed": 8,
     "catchRadius": 0.8,
     "surface": {
-      "scale": [1.5, 1.5, 1],
-      "position": [0, 0, 0],
+      "scale": [
+        1.5,
+        1.5,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
       "rotation": 0,
       "yOffset": -1,
-      "lineAnchorOffset": [-0.675, 0.8]
+      "lineAnchorOffset": [
+        -0.675,
+        0.8
+      ]
     },
     "underwater": {
       "wire": {
-        "scale": [1.0, 1.0, 1],
-        "position": [0, 0.15, 0],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "position": [
+          0,
+          0.15,
+          0
+        ],
         "rotation": 0
       },
       "hook": {
-        "scale": [0.8, 0.8, 1],
-        "position": [-0.25, 0.2, 0],
+        "scale": [
+          0.8,
+          0.8,
+          1
+        ],
+        "position": [
+          -0.25,
+          0.2,
+          0
+        ],
         "rotation": 0
       },
       "ball": {
-        "scale": [0.45, 0.45, 1],
-        "position": [0, 0.65, 0],
+        "scale": [
+          0.45,
+          0.45,
+          1
+        ],
+        "position": [
+          0,
+          0.65,
+          0
+        ],
         "rotation": 0
       },
-      "lineAnchorOffset": [0, 0.65, 0]
+      "lineAnchorOffset": [
+        0,
+        0.65,
+        0
+      ]
     }
   },
   "line": {
     "segments": 15,
-    "slack": 1.0,
+    "slack": 1,
     "swayAmplitude": 0.05,
     "swayFrequency": 0.6,
     "color": "#222222",
@@ -71,30 +110,51 @@
     "startYOffset": 12
   },
   "fish": {
-    "eelCount": 15,
-    "minnowCount": 20,
+    "eelCount": 45,
+    "minnowCount": 60,
     "eel": {
       "speed": 3,
       "wobbleAmplitude": 0.8,
       "wobbleFrequency": 2,
       "waitChance": 0.8,
-      "waitDurationRange": [0.3, 1.0],
-      "zRange": [0.5, 2.5],
-      "xRange": [6, 15],
-      "yRange": [-1.5, 1.5],
+      "waitDurationRange": [
+        0.3,
+        1
+      ],
+      "zRange": [
+        0.5,
+        2.5
+      ],
+      "xRange": [
+        6,
+        15
+      ],
+      "yRange": [
+        -1.5,
+        1.5
+      ],
       "aspectRatio": 8.345,
       "size": 0.5,
-      "scale": 1.0,
+      "scale": 1,
       "yRotationOffset": 0,
-      "hookPointOffset": [-0.8, 0.8],
+      "hookPointOffset": [
+        -0.8,
+        0.8
+      ],
       "hooked": {
-        "wriggleFrequencyRange": [1, 3],
-        "wriggleAmplitudeRange": [0.3, 1.2],
-        "wriggleInterpolationSpeed": 2.0,
+        "wriggleFrequencyRange": [
+          1,
+          3
+        ],
+        "wriggleAmplitudeRange": [
+          0.3,
+          1.2
+        ],
+        "wriggleInterpolationSpeed": 2,
         "wriggleDecay": 0.98,
         "joltChance": 0.02,
-        "joltStrengthMin": 1.0,
-        "joltStrengthMax": 5.0,
+        "joltStrengthMin": 1,
+        "joltStrengthMax": 5,
         "joltAwayFromSurfaceBias": 0.7,
         "joltCooldown": 0.3,
         "joltDecay": 0.92
@@ -105,13 +165,25 @@
       "wobbleAmplitude": 0.3,
       "wobbleFrequency": 5,
       "waitChance": 0.5,
-      "waitDurationRange": [0.2, 0.6],
-      "zRange": [3, 7],
-      "xRange": [3, 8],
-      "yRange": [-0.5, 0.5],
-      "aspectRatio": 5.0,
+      "waitDurationRange": [
+        0.2,
+        0.6
+      ],
+      "zRange": [
+        3,
+        7
+      ],
+      "xRange": [
+        3,
+        8
+      ],
+      "yRange": [
+        -0.5,
+        0.5
+      ],
+      "aspectRatio": 5,
       "size": 0.25,
-      "scale": 1.0,
+      "scale": 1,
       "yRotationOffset": 3.14159
     }
   },
