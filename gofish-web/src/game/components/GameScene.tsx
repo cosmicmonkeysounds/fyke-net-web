@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useCallback, useState, Suspense, useEffect } from 'react';
+import { useRef, useCallback, useState, Suspense, useEffect, MutableRefObject } from 'react';
 import { Canvas, useFrame, useThree, ThreeEvent } from '@react-three/fiber';
 import { Preload, useTexture, OrthographicCamera } from '@react-three/drei';
 import { Vector3 } from 'three';
@@ -13,6 +13,65 @@ import { Fish } from './Fish';
 import { ScoreDisplay } from './ScoreDisplay';
 import { GameState, HookMode, FishState } from '../types';
 import { getConfig, useConfig } from '../hooks/useConfig';
+
+// Hook to handle window/document blur events to prevent stuck eels
+function useWindowBlurHandler(
+  hookedFishRef: MutableRefObject<FishState | null>,
+  hookPositionRef: MutableRefObject<Vector3>,
+  setMouseDown: (down: boolean) => void,
+  releaseFish: (success: boolean) => void,
+  removeFish: (id: string) => void,
+  updateFish: (id: string, updates: Partial<FishState>) => void,
+  respawnFish: (type: 'eel' | 'minnow') => void
+) {
+  useEffect(() => {
+    const handleWindowBlur = () => {
+      setMouseDown(false);
+
+      const hookedFish = hookedFishRef.current;
+      if (hookedFish) {
+        const cfg = getConfig();
+        const success = hookPositionRef.current.y >= cfg.playArea.waterLineY + (cfg.playArea.waterLineYOffset || -0.5);
+
+        if (success) {
+          removeFish(hookedFish.id);
+          setTimeout(() => respawnFish('eel'), 2000);
+        } else {
+          updateFish(hookedFish.id, { isHooked: false });
+        }
+
+        releaseFish(success);
+      }
+    };
+
+    // Handle window losing focus (alt-tab, clicking outside browser, etc.)
+    window.addEventListener('blur', handleWindowBlur);
+
+    // Handle mouse leaving the document entirely
+    const handleMouseLeave = (e: MouseEvent) => {
+      // Only trigger if mouse actually left the window (not just moved to dev tools, etc.)
+      if (e.clientY <= 0 || e.clientX <= 0 ||
+          e.clientX >= window.innerWidth || e.clientY >= window.innerHeight) {
+        handleWindowBlur();
+      }
+    };
+    document.addEventListener('mouseleave', handleMouseLeave);
+
+    // Handle visibility change (tab switching)
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        handleWindowBlur();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener('blur', handleWindowBlur);
+      document.removeEventListener('mouseleave', handleMouseLeave);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [hookedFishRef, hookPositionRef, setMouseDown, releaseFish, removeFish, updateFish, respawnFish]);
+}
 
 // Preload textures
 function TexturePreloader() {
@@ -79,7 +138,6 @@ function GameContent({
   fish,
   updateFish,
   removeFish,
-  getFishById,
   respawnFish,
 }: {
   gameStateRef: React.MutableRefObject<GameState>;
@@ -98,7 +156,6 @@ function GameContent({
   fish: FishState[];
   updateFish: (id: string, updates: Partial<FishState>) => void;
   removeFish: (id: string) => void;
-  getFishById: (id: string) => FishState | undefined;
   respawnFish: (type: 'eel' | 'minnow') => void;
 }) {
   const handlePointerDown = useCallback((e: ThreeEvent<PointerEvent>) => {
@@ -115,7 +172,8 @@ function GameContent({
 
     const hookedFish = hookedFishRef.current;
     if (hookedFish) {
-      const success = hookPositionRef.current.y >= getConfig().playArea.waterLineY - 0.3;
+      const cfg = getConfig();
+      const success = hookPositionRef.current.y >= cfg.playArea.waterLineY + (cfg.playArea.waterLineYOffset || -0.5);
 
       if (success) {
         removeFish(hookedFish.id);
@@ -133,6 +191,17 @@ function GameContent({
     fishToHook.isHooked = true;
     hookFish(fishToHook);
   }, [hookFish, hookedFishRef]);
+
+  // Handle window blur/mouseleave to prevent stuck eels
+  useWindowBlurHandler(
+    hookedFishRef,
+    hookPositionRef,
+    setMouseDown,
+    releaseFish,
+    removeFish,
+    updateFish,
+    respawnFish
+  );
 
   return (
     <>
@@ -252,9 +321,6 @@ export function GameScene() {
         : 'Click and hold Left Mouse Button to catch an eel';
     }
   };
-
-  // Calculate orthographic camera frustum based on viewport
-  const frustumSize = 15;
 
   return (
     <div
@@ -423,7 +489,6 @@ export function GameScene() {
             fish={fishSpawner.fish}
             updateFish={fishSpawner.updateFish}
             removeFish={fishSpawner.removeFish}
-            getFishById={fishSpawner.getFishById}
             respawnFish={fishSpawner.respawnFish}
           />
           <Preload all />

@@ -2,7 +2,8 @@
   "playArea": {
     "maxSpawnWidth": 12,
     "height": 180,
-    "waterLineY": 0
+    "waterLineY": 0,
+    "waterLineYOffset": -2
   },
   "camera": {
     "fov": 45,

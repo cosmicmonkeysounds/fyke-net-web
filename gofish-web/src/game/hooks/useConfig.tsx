@@ -8,6 +8,7 @@ export interface GameConfig {
     maxSpawnWidth: number;
     height: number;
     waterLineY: number;
+    waterLineYOffset: number;
   };
   camera: {
     fov: number;
@@ -128,7 +129,7 @@ export interface GameConfig {
 
 // Default config (used before JSON loads)
 const DEFAULT_CONFIG: GameConfig = {
-  playArea: { maxSpawnWidth: 12, height: 180, waterLineY: 0 },
+  playArea: { maxSpawnWidth: 12, height: 180, waterLineY: 0, waterLineYOffset: -0.5 },
   camera: { fov: 45, distance: 20, panSpeed: 0.08, surfaceY: 5, minY: -170, maxY: 3 },
   backgrounds: {
     water: { width: 60, height: 197.2, z: -1, tileX: 3, scrollSpeed: 0.02 },
