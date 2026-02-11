@@ -31,16 +31,21 @@ function TexturePreloader() {
   return null;
 }
 
-function CameraController({ hookPositionRef, gameStateRef }: {
+function CameraController({ hookPositionRef, gameStateRef, showTitle }: {
   hookPositionRef: React.MutableRefObject<Vector3>;
   gameStateRef: React.MutableRefObject<GameState>;
+  showTitle: boolean;
 }) {
-  const { camera } = useThree();
+  const { camera, viewport } = useThree();
   const targetY = useRef(getConfig().camera.surfaceY);
 
   useFrame(() => {
     const cfg = getConfig();
-    if (gameStateRef.current === GameState.WAITING) {
+    if (showTitle) {
+      // Position camera so water line is near bottom of screen
+      // Water line at waterLineY, camera should be below it by half viewport height
+      targetY.current = cfg.playArea.waterLineY - viewport.height / 2 + 2;
+    } else if (gameStateRef.current === GameState.WAITING) {
       targetY.current = cfg.camera.surfaceY;
     } else if (gameStateRef.current === GameState.FISHING) {
       const hookY = hookPositionRef.current.y;
@@ -65,6 +70,7 @@ function GameContent({
   hookedFishRef,
   isMouseDownRef,
   lineAnchorRef,
+  showTitle,
   startCast,
   hookFish,
   releaseFish,
@@ -83,6 +89,7 @@ function GameContent({
   hookedFishRef: React.MutableRefObject<FishState | null>;
   isMouseDownRef: React.MutableRefObject<boolean>;
   lineAnchorRef: React.MutableRefObject<Vector3>;
+  showTitle: boolean;
   startCast: () => void;
   hookFish: (fish: FishState) => void;
   releaseFish: (success: boolean) => void;
@@ -135,6 +142,7 @@ function GameContent({
       <CameraController
         hookPositionRef={hookPositionRef}
         gameStateRef={gameStateRef}
+        showTitle={showTitle}
       />
 
       <Sky />
@@ -245,25 +253,20 @@ export function GameScene() {
     >
       {showTitle && (
         <div
-          className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-gradient-to-b from-sky-500 to-blue-900 cursor-pointer"
+          className="absolute inset-0 z-20 flex flex-col items-center justify-center cursor-pointer"
           onClick={handleStart}
           onTouchStart={handleStart}
         >
-          <h1 className="text-6xl md:text-8xl font-bold text-white mb-4 drop-shadow-lg">
-            Go Fish!
-          </h1>
-          <p className="text-xl md:text-2xl text-white/90 mb-8">
-            Catch eels to add to the global scoreboard
-          </p>
-          <div className="animate-bounce text-white text-lg">
-            Click or tap to start
-          </div>
-          <div className="mt-12 text-white/70 text-center max-w-md px-4">
-            <p className="mb-2"><strong>How to play:</strong></p>
-            <p>1. Click/tap to cast your hook underwater</p>
-            <p>2. Hold your finger/mouse near an eel</p>
-            <p>3. Drag the eel above the water line</p>
-            <p>4. Release to catch it!</p>
+          <div className="bg-black/50 backdrop-blur-sm rounded-xl px-8 py-6 text-center">
+            <h1 className="text-5xl md:text-7xl font-bold text-white mb-2 drop-shadow-lg">
+              Fyke Nets
+            </h1>
+            <p className="text-lg md:text-xl text-white/90 mb-4">
+              Catch eels to add to the global scoreboard
+            </p>
+            <div className="animate-bounce text-white text-base">
+              Click or tap to start
+            </div>
           </div>
         </div>
       )}
@@ -303,6 +306,7 @@ export function GameScene() {
             hookedFishRef={gameState.hookedFishRef}
             isMouseDownRef={gameState.isMouseDownRef}
             lineAnchorRef={lineAnchorRef}
+            showTitle={showTitle}
             startCast={gameState.startCast}
             hookFish={gameState.hookFish}
             releaseFish={gameState.releaseFish}

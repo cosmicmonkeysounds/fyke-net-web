@@ -125,13 +125,22 @@ export function Hook({ positionRef, joltForceRef, modeRef, gameStateRef, onPosit
     // Update visual position
     groupRef.current.position.set(newX, newY, 0);
 
-    // Update line anchor position (at the ball)
-    const anchorOffset = hc.underwater.lineAnchorOffset;
-    lineAnchorRef.current.set(
-      newX + anchorOffset[0],
-      newY + (isSurface ? 0 : anchorOffset[1]),
-      anchorOffset[2]
-    );
+    // Update line anchor position (different for surface vs underwater)
+    if (isSurface) {
+      const surfaceAnchor = hc.surface.lineAnchorOffset || [0, 0];
+      lineAnchorRef.current.set(
+        newX + surfaceAnchor[0],
+        newY + surfaceAnchor[1],
+        0
+      );
+    } else {
+      const anchorOffset = hc.underwater.lineAnchorOffset;
+      lineAnchorRef.current.set(
+        newX + anchorOffset[0],
+        newY + anchorOffset[1],
+        anchorOffset[2]
+      );
+    }
 
     // Update visibility and textures
     const surfaceSprite = groupRef.current.children[0] as Sprite;

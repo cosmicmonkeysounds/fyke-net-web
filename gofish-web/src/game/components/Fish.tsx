@@ -118,9 +118,10 @@ export function Fish({ fish, hookPositionRef, hookJoltForceRef, isCatchingRef, o
       // Track time since hooked
       behavior.hookedTime += delta;
 
-      // Base position attached to hook
-      const baseX = hookPos.x + fish.hookPointOffset.x;
-      const baseY = hookPos.y - 0.5;
+      // Base position attached to hook (config offset + per-fish random offset)
+      const configOffset = isEel ? (getConfig().fish.eel.hookPointOffset || [0, 0]) : [0, 0];
+      const baseX = hookPos.x + configOffset[0] + fish.hookPointOffset.x;
+      const baseY = hookPos.y + configOffset[1] + fish.hookPointOffset.y;
 
       // Apply wriggling behavior (eels only, if config exists)
       let wriggleRotation = 0;
@@ -183,8 +184,8 @@ export function Fish({ fish, hookPositionRef, hookJoltForceRef, isCatchingRef, o
       }
 
       // Position fish at hook (hook position already includes accumulated jolt offset)
-      fish.position.x = hookPos.x + fish.hookPointOffset.x;
-      fish.position.y = hookPos.y - 0.5;
+      fish.position.x = baseX;
+      fish.position.y = baseY;
 
       meshRef.current.position.set(fish.position.x, fish.position.y, fish.position.z);
 

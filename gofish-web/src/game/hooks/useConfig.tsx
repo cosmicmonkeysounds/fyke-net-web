@@ -43,6 +43,7 @@ export interface GameConfig {
       scale: [number, number, number];
       position: [number, number, number];
       rotation: number;
+      lineAnchorOffset: [number, number];
     };
     underwater: {
       wire: {
@@ -88,6 +89,7 @@ export interface GameConfig {
       size: number;
       scale: number;
       yRotationOffset: number;
+      hookPointOffset?: [number, number];
       hooked?: {
         wriggleFrequencyRange: [number, number];
         wriggleAmplitudeRange: [number, number];
@@ -133,7 +135,7 @@ const DEFAULT_CONFIG: GameConfig = {
   },
   hook: {
     followSpeed: 15, catchingFollowSpeed: 12, reelingFollowSpeed: 8, catchRadius: 0.8,
-    surface: { scale: [1.5, 1.5, 1], position: [0, 0, 0], rotation: 0 },
+    surface: { scale: [1.5, 1.5, 1], position: [0, 0, 0], rotation: 0, lineAnchorOffset: [0, 0] },
     underwater: {
       wire: { scale: [0.4, 1.0, 1], position: [0, 0.15, 0], rotation: 0 },
       hook: { scale: [0.7, 0.7, 1], position: [0, -0.35, 0], rotation: 0 },
@@ -144,7 +146,7 @@ const DEFAULT_CONFIG: GameConfig = {
   line: { segments: 15, slack: 1.0, swayAmplitude: 0.05, swayFrequency: 0.6, color: '#222222', opacity: 0.8, startYOffset: 12 },
   fish: {
     eelCount: 15, minnowCount: 20,
-    eel: { speed: 3, wobbleAmplitude: 0.8, wobbleFrequency: 2, waitChance: 0.8, waitDurationRange: [0.3, 1.0], zRange: [0.5, 2.5], xRange: [6, 15], yRange: [-1.5, 1.5], aspectRatio: 8.345, size: 0.5, scale: 1.0, yRotationOffset: 0, hooked: { wriggleFrequencyRange: [4, 12], wriggleAmplitudeRange: [0.3, 0.8], wriggleInterpolationSpeed: 2.0, wriggleDecay: 0.98, joltChance: 0.02, joltStrengthMin: 0.5, joltStrengthMax: 1.5, joltAwayFromSurfaceBias: 0.7, joltCooldown: 0.3, joltDecay: 0.92 } },
+    eel: { speed: 3, wobbleAmplitude: 0.8, wobbleFrequency: 2, waitChance: 0.8, waitDurationRange: [0.3, 1.0], zRange: [0.5, 2.5], xRange: [6, 15], yRange: [-1.5, 1.5], aspectRatio: 8.345, size: 0.5, scale: 1.0, yRotationOffset: 0, hookPointOffset: [0, 0], hooked: { wriggleFrequencyRange: [4, 12], wriggleAmplitudeRange: [0.3, 0.8], wriggleInterpolationSpeed: 2.0, wriggleDecay: 0.98, joltChance: 0.02, joltStrengthMin: 0.5, joltStrengthMax: 1.5, joltAwayFromSurfaceBias: 0.7, joltCooldown: 0.3, joltDecay: 0.92 } },
     minnow: { speed: 5, wobbleAmplitude: 0.3, wobbleFrequency: 5, waitChance: 0.5, waitDurationRange: [0.2, 0.6], zRange: [3, 7], xRange: [3, 8], yRange: [-0.5, 0.5], aspectRatio: 5.0, size: 0.25, scale: 1.0, yRotationOffset: Math.PI },
   },
   score: { apiEndpoint: 'https://johnjaniganmills.ca/eels/score_api.php', pollInterval: 5000, fetchTimeout: 3000 },
