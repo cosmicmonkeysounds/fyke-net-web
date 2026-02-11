@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { useFrame, useThree, useLoader } from '@react-three/fiber';
 import { Group, Vector3, Raycaster, Plane, Sprite, SpriteMaterial, TextureLoader } from 'three';
 import { HookMode, GameState } from '../types';
-import { getConfig } from '../hooks/useConfig';
+import { getConfig, ASSET_PREFIX } from '../hooks/useConfig';
 
 interface HookProps {
   positionRef: React.MutableRefObject<Vector3>;
@@ -27,12 +27,12 @@ export function Hook({ positionRef, joltForceRef, modeRef, gameStateRef, onPosit
   const { camera, pointer, viewport } = useThree();
 
   // Load textures
-  const surfaceArrowTex = useLoader(TextureLoader, '/assets/SurfaceArrow@2x.png');
-  const hookWireTex = useLoader(TextureLoader, '/assets/HookWire@2x.png');
-  const hookActiveTex = useLoader(TextureLoader, '/assets/HookActive@2x.png');
-  const hookInactiveTex = useLoader(TextureLoader, '/assets/HookInactive@2x.png');
-  const ballActiveTex = useLoader(TextureLoader, '/assets/HookBallActive@2x.png');
-  const ballInactiveTex = useLoader(TextureLoader, '/assets/HookBallInactive@2x.png');
+  const surfaceArrowTex = useLoader(TextureLoader, `${ASSET_PREFIX}/assets/SurfaceArrow@2x.png`);
+  const hookWireTex = useLoader(TextureLoader, `${ASSET_PREFIX}/assets/HookWire@2x.png`);
+  const hookActiveTex = useLoader(TextureLoader, `${ASSET_PREFIX}/assets/HookActive@2x.png`);
+  const hookInactiveTex = useLoader(TextureLoader, `${ASSET_PREFIX}/assets/HookInactive@2x.png`);
+  const ballActiveTex = useLoader(TextureLoader, `${ASSET_PREFIX}/assets/HookBallActive@2x.png`);
+  const ballInactiveTex = useLoader(TextureLoader, `${ASSET_PREFIX}/assets/HookBallInactive@2x.png`);
 
   const config = getConfig();
   const hookConfig = config.hook;

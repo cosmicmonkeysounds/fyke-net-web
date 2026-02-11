@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: 'export',
   trailingSlash: false,
+  assetPrefix: '/eels',
   images: {
     unoptimized: true, // Required for static export
   },

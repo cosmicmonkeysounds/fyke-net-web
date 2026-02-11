@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { ScoreState } from '../types';
+import { ASSET_PREFIX } from '../hooks/useConfig';
 
 interface ScoreDisplayProps {
   score: ScoreState;
@@ -58,7 +59,7 @@ export function ScoreDisplay({ score }: ScoreDisplayProps) {
   return (
     <div className="absolute bottom-4 left-4 z-10 flex items-center gap-2">
       <Image
-        src="/assets/EelPot@2x.png"
+        src={`${ASSET_PREFIX}/assets/EelPot@2x.png`}
         alt="Eel Pot"
         width={56}
         height={56}

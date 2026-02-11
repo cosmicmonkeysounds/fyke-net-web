@@ -12,7 +12,7 @@ import { FishingLine } from './FishingLine';
 import { Fish } from './Fish';
 import { ScoreDisplay } from './ScoreDisplay';
 import { GameState, HookMode, FishState } from '../types';
-import { getConfig, useConfig } from '../hooks/useConfig';
+import { getConfig, useConfig, ASSET_PREFIX } from '../hooks/useConfig';
 import { DebugPanel, useDebugMode } from './DebugPanel';
 
 // Hook to handle window/document blur events to prevent stuck eels
@@ -77,16 +77,16 @@ function useWindowBlurHandler(
 // Preload textures
 function TexturePreloader() {
   useTexture([
-    '/assets/Eel@2x.png',
-    '/assets/BGMinnow@2x.png',
-    '/assets/BGWater@2x.png',
-    '/assets/BGSky@2x.png',
-    '/assets/SurfaceArrow@2x.png',
-    '/assets/HookWire@2x.png',
-    '/assets/HookActive@2x.png',
-    '/assets/HookInactive@2x.png',
-    '/assets/HookBallActive@2x.png',
-    '/assets/HookBallInactive@2x.png',
+    `${ASSET_PREFIX}/assets/Eel@2x.png`,
+    `${ASSET_PREFIX}/assets/BGMinnow@2x.png`,
+    `${ASSET_PREFIX}/assets/BGWater@2x.png`,
+    `${ASSET_PREFIX}/assets/BGSky@2x.png`,
+    `${ASSET_PREFIX}/assets/SurfaceArrow@2x.png`,
+    `${ASSET_PREFIX}/assets/HookWire@2x.png`,
+    `${ASSET_PREFIX}/assets/HookActive@2x.png`,
+    `${ASSET_PREFIX}/assets/HookInactive@2x.png`,
+    `${ASSET_PREFIX}/assets/HookBallActive@2x.png`,
+    `${ASSET_PREFIX}/assets/HookBallInactive@2x.png`,
   ]);
   return null;
 }

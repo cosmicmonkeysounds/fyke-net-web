@@ -4,7 +4,7 @@ import { useRef, useMemo } from 'react';
 import { useFrame, useLoader } from '@react-three/fiber';
 import { Mesh, Vector3, TextureLoader, DoubleSide } from 'three';
 import { FishState, HookMode } from '../types';
-import { getConfig } from '../hooks/useConfig';
+import { getConfig, ASSET_PREFIX } from '../hooks/useConfig';
 
 interface FishProps {
   fish: FishState;
@@ -52,7 +52,7 @@ export function Fish({ fish, hookPositionRef, hookJoltForceRef, isCatchingRef, o
 
   const texture = useLoader(
     TextureLoader,
-    fish.type === 'eel' ? '/assets/Eel@2x.png' : '/assets/BGMinnow@2x.png'
+    fish.type === 'eel' ? `${ASSET_PREFIX}/assets/Eel@2x.png` : `${ASSET_PREFIX}/assets/BGMinnow@2x.png`
   );
 
   // Calculate dimensions from aspect ratio, size, and scale modifier

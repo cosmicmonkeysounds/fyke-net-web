@@ -2,6 +2,10 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 
+// Base path for static assets (must match next.config.ts assetPrefix)
+// Empty in development, '/eels' in production
+export const ASSET_PREFIX = process.env.NODE_ENV === 'production' ? '/eels' : '';
+
 // Config type definition
 export interface GameConfig {
   playArea: {
@@ -30,6 +34,7 @@ export interface GameConfig {
       width: number;
       height: number;
       z: number;
+      tileX: number;
       offsetX: number;
       offsetY: number;
       scale: number;
@@ -133,7 +138,7 @@ const DEFAULT_CONFIG: GameConfig = {
   camera: { fov: 45, distance: 20, panSpeed: 0.08, surfaceY: 5, minY: -170, maxY: 3 },
   backgrounds: {
     water: { width: 60, height: 197.2, z: -1, tileX: 3, scrollSpeed: 0.02 },
-    sky: { width: 60, height: 44.1, z: -2, offsetX: 0, offsetY: 0, scale: 1 },
+    sky: { width: 60, height: 44.1, z: -2, tileX: 3, offsetX: 0, offsetY: 0, scale: 1 },
   },
   hook: {
     followSpeed: 15, catchingFollowSpeed: 12, reelingFollowSpeed: 8, catchRadius: 0.8,
@@ -182,7 +187,7 @@ export function ConfigProvider({ children }: { children: React.ReactNode }) {
 
   const fetchConfig = useCallback(async () => {
     try {
-      const response = await fetch('/config.json?t=' + Date.now());
+      const response = await fetch(ASSET_PREFIX + '/config.json?t=' + Date.now());
       if (response.ok) {
         const data = await response.json();
         configRef.current = data;

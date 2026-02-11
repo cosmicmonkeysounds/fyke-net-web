@@ -5,7 +5,7 @@ import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { Preload, useTexture } from '@react-three/drei';
 import { Mesh, Vector3, TextureLoader, DoubleSide } from 'three';
 import { ScoreDisplay } from './ScoreDisplay';
-import { getConfig, useConfig } from '../hooks/useConfig';
+import { getConfig, useConfig, ASSET_PREFIX } from '../hooks/useConfig';
 import { ScoreState } from '../types';
 
 // Trapped eel state
@@ -25,8 +25,8 @@ interface TrappedEel {
 // Preload textures
 function TexturePreloader() {
   useTexture([
-    '/assets/Eel@2x.png',
-    '/assets/EelPot@2x.png',
+    `${ASSET_PREFIX}/assets/Eel@2x.png`,
+    `${ASSET_PREFIX}/assets/EelPot@2x.png`,
   ]);
   return null;
 }
@@ -47,7 +47,7 @@ function TrappedEelSprite({ eel, trapBounds, onExited }: {
     waitUntil: 0,
   });
 
-  const texture = useLoader(TextureLoader, '/assets/Eel@2x.png');
+  const texture = useLoader(TextureLoader, `${ASSET_PREFIX}/assets/Eel@2x.png`);
   const cfg = getConfig();
   const fishConfig = cfg.fish.eel;
 
@@ -242,7 +242,7 @@ function TrappedEelSprite({ eel, trapBounds, onExited }: {
 
 // The trap/pot visual
 function TrapPot() {
-  const texture = useLoader(TextureLoader, '/assets/EelPot@2x.png');
+  const texture = useLoader(TextureLoader, `${ASSET_PREFIX}/assets/EelPot@2x.png`);
   const { viewport } = useThree();
 
   // Scale pot to fit nicely in viewport
