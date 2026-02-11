@@ -21,8 +21,8 @@
       "scrollSpeed": 0.02
     },
     "sky": {
-      "width": 60,
-      "height": 44.1,
+      "width": 40,
+      "height": 17.1,
       "z": -2,
       "offsetX": 0,
       "offsetY": -2.2,
@@ -38,7 +38,8 @@
       "scale": [1.5, 1.5, 1],
       "position": [0, 0, 0],
       "rotation": 0,
-      "lineAnchorOffset": [0, 0]
+      "yOffset": -1,
+      "lineAnchorOffset": [-0.675, 0.8]
     },
     "underwater": {
       "wire": {

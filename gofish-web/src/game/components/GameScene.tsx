@@ -42,9 +42,9 @@ function CameraController({ hookPositionRef, gameStateRef, showTitle }: {
   useFrame(() => {
     const cfg = getConfig();
     if (showTitle) {
-      // Position camera so water line is near bottom of screen
-      // Water line at waterLineY, camera should be below it by half viewport height
-      targetY.current = cfg.playArea.waterLineY - viewport.height / 2 + 2;
+      // Position camera so water line is at the bottom of screen
+      // Camera center should be above waterLineY by half viewport height
+      targetY.current = cfg.playArea.waterLineY + viewport.height / 2;
     } else if (gameStateRef.current === GameState.WAITING) {
       targetY.current = cfg.camera.surfaceY;
     } else if (gameStateRef.current === GameState.FISHING) {
@@ -149,19 +149,23 @@ function GameContent({
       <Water />
       <WaterSurface />
 
-      <FishingLine
-        lineAnchorRef={lineAnchorRef}
-        hookModeRef={hookModeRef}
-      />
-      <Hook
-        positionRef={hookPositionRef}
-        joltForceRef={hookJoltForceRef}
-        modeRef={hookModeRef}
-        gameStateRef={gameStateRef}
-        onPositionUpdate={updateHookPosition}
-        isMouseDownRef={isMouseDownRef}
-        lineAnchorRef={lineAnchorRef}
-      />
+      {!showTitle && (
+        <>
+          <FishingLine
+            lineAnchorRef={lineAnchorRef}
+            hookModeRef={hookModeRef}
+          />
+          <Hook
+            positionRef={hookPositionRef}
+            joltForceRef={hookJoltForceRef}
+            modeRef={hookModeRef}
+            gameStateRef={gameStateRef}
+            onPositionUpdate={updateHookPosition}
+            isMouseDownRef={isMouseDownRef}
+            lineAnchorRef={lineAnchorRef}
+          />
+        </>
+      )}
 
       <Suspense fallback={null}>
         <TexturePreloader />
@@ -232,12 +236,20 @@ export function GameScene() {
   }, []);
 
   const getInstructions = () => {
+    // Check if mobile device (touch-primary or narrow screen)
+    const isMobile = typeof window !== 'undefined' &&
+      (('ontouchstart' in window) || window.matchMedia('(max-width: 768px)').matches);
+
     if (gameState.gameStateRef.current === GameState.WAITING) {
-      return 'Click or tap to cast your line';
+      return isMobile
+        ? 'Tap anywhere to cast your line'
+        : 'Click Left Mouse Button anywhere to cast your line';
     } else if (gameState.hookedFishRef.current) {
       return 'Pull the eel above the water and release!';
     } else {
-      return 'Hold near an eel to hook it';
+      return isMobile
+        ? 'Touch and hold on the screen to steer the hook to catch an eel!'
+        : 'Click and hold Left Mouse Button to catch an eel';
     }
   };
 
@@ -254,7 +266,7 @@ export function GameScene() {
     >
       {showTitle && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center cursor-auto">
-          <h1 className="w-[87.5%] text-center text-6xl md:text-8xl font-bold text-red-500 mb-16">
+          <h1 className="w-[87.5%] text-center text-6xl md:text-8xl font-bold text-red-500 ">
             Fyke Net
           </h1>
           <button

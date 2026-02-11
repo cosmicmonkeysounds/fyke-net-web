@@ -37,26 +37,9 @@ export function Water() {
 }
 
 export function WaterSurface() {
-  const meshRef = useRef<Mesh>(null);
-
-  useFrame((state) => {
-    if (meshRef.current) {
-      const cfg = getConfig();
-      // Subtle wave motion on the surface
-      meshRef.current.position.y = cfg.playArea.waterLineY + Math.sin(state.clock.elapsedTime * 2) * 0.02;
-    }
-  });
-
-  const cfg = getConfig();
-  return (
-    <mesh
-      ref={meshRef}
-      position={[0, cfg.playArea.waterLineY, 0]}
-    >
-      <planeGeometry args={[60, 0.15]} />
-      <meshBasicMaterial color="#4a9ecf" transparent opacity={0.9} />
-    </mesh>
-  );
+  // Water line is invisible - just used for game logic (catching eels)
+  // The actual water line Y position comes from config.playArea.waterLineY
+  return null;
 }
 
 export function Sky() {

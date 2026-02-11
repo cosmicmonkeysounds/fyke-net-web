@@ -43,6 +43,7 @@ export interface GameConfig {
       scale: [number, number, number];
       position: [number, number, number];
       rotation: number;
+      yOffset: number;
       lineAnchorOffset: [number, number];
     };
     underwater: {
@@ -135,7 +136,7 @@ const DEFAULT_CONFIG: GameConfig = {
   },
   hook: {
     followSpeed: 15, catchingFollowSpeed: 12, reelingFollowSpeed: 8, catchRadius: 0.8,
-    surface: { scale: [1.5, 1.5, 1], position: [0, 0, 0], rotation: 0, lineAnchorOffset: [0, 0] },
+    surface: { scale: [1.5, 1.5, 1], position: [0, 0, 0], rotation: 0, yOffset: 0, lineAnchorOffset: [0, 0] },
     underwater: {
       wire: { scale: [0.4, 1.0, 1], position: [0, 0.15, 0], rotation: 0 },
       hook: { scale: [0.7, 0.7, 1], position: [0, -0.35, 0], rotation: 0 },

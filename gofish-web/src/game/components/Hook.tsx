@@ -85,7 +85,7 @@ export function Hook({ positionRef, joltForceRef, modeRef, gameStateRef, onPosit
     let targetY: number;
 
     if (gameState === GameState.WAITING) {
-      targetY = cfg.playArea.waterLineY;
+      targetY = cfg.playArea.waterLineY + (cfg.hook.surface.yOffset || 0);
     } else if (gameState === GameState.FISHING) {
       targetY = Math.max(cfg.playArea.waterLineY - cfg.playArea.height + 2,
                 Math.min(cfg.playArea.waterLineY + 2, intersectPoint.y));
