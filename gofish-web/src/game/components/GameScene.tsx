@@ -196,6 +196,7 @@ export function GameScene() {
   const gameState = useGameState();
   const fishSpawner = useFishSpawner();
   const [showTitle, setShowTitle] = useState(true);
+  const [showAbout, setShowAbout] = useState(false);
   const { config } = useConfig();
   const lineAnchorRef = useRef(new Vector3(0, config.playArea.waterLineY, 0));
   const containerRef = useRef<HTMLDivElement>(null);
@@ -246,26 +247,121 @@ export function GameScene() {
   return (
     <div
       ref={containerRef}
-      className="w-full h-screen relative select-none overflow-hidden cursor-none game-container"
+      className={`w-full h-screen relative select-none overflow-hidden game-container ${showTitle ? 'cursor-auto' : 'cursor-none'}`}
       onContextMenu={(e) => e.preventDefault()}
       onDragStart={(e) => e.preventDefault()}
       onSelectCapture={(e) => e.preventDefault()}
     >
       {showTitle && (
-        <div
-          className="absolute inset-0 z-20 flex flex-col items-center justify-center cursor-pointer"
-          onClick={handleStart}
-          onTouchStart={handleStart}
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center cursor-auto">
+          <h1 className="w-[87.5%] text-center text-6xl md:text-8xl font-bold text-red-500 mb-16">
+            Fyke Net
+          </h1>
+          <button
+            onClick={handleStart}
+            onTouchStart={handleStart}
+            className="bg-white/40 text-red-500 font-light text-5xl rounded-full hover:bg-white/60 active:bg-white/70 transition-colors cursor-pointer"
+            style={{ padding: '1.5rem 6rem' }}
+          >
+            Begin
+          </button>
+        </div>
+      )}
+
+      {showTitle && (
+        <button
+          className="absolute top-6 right-6 z-20 text-white font-light text-3xl hover:underline cursor-pointer bg-transparent border-none"
+          onClick={() => setShowAbout(true)}
         >
-          <div className="bg-black/50 backdrop-blur-sm rounded-xl px-8 py-6 text-center">
-            <h1 className="text-5xl md:text-7xl font-bold text-white mb-2 drop-shadow-lg">
-              Fyke Nets
-            </h1>
-            <p className="text-lg md:text-xl text-white/90 mb-4">
-              Catch eels to add to the global scoreboard
-            </p>
-            <div className="animate-bounce text-white text-base">
-              Click or tap to start
+          About the Project
+        </button>
+      )}
+
+      {showAbout && (
+        <div
+          className="absolute inset-0 z-30 flex items-center justify-center cursor-auto bg-black/30"
+          onClick={() => setShowAbout(false)}
+        >
+          <div
+            className="bg-white rounded-3xl shadow-2xl overflow-y-auto relative"
+            style={{ margin: '32px', maxWidth: '640px', width: 'calc(100% - 64px)', maxHeight: '85vh' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Close button */}
+            <button
+              className="text-gray-300 hover:text-gray-500 cursor-pointer transition-colors absolute"
+              style={{ fontSize: '52px', lineHeight: 1, top: '24px', right: '32px' }}
+              onClick={() => setShowAbout(false)}
+            >
+              ×
+            </button>
+
+            {/* Content */}
+            <div style={{ padding: '48px 48px 64px 48px' }}>
+              <h2
+                className="font-bold text-gray-900 tracking-tight"
+                style={{ fontSize: '48px', marginBottom: '48px' }}
+              >
+                About
+              </h2>
+
+              <p
+                className="text-gray-500 leading-relaxed"
+                style={{ fontSize: '20px', marginBottom: '56px' }}
+              >
+                Fyke Net is an interactive experience exploring the tradition of eel fishing.
+                Catch eels and add to the global count.
+              </p>
+
+              {/* Divider */}
+              <div style={{ height: '1px', background: '#e5e7eb', marginBottom: '56px' }} />
+
+              {/* Katherine */}
+              <div style={{ marginBottom: '56px' }}>
+                <h3
+                  className="font-semibold text-gray-900"
+                  style={{ fontSize: '28px', marginBottom: '8px' }}
+                >
+                  Katherine
+                </h3>
+                <p
+                  className="uppercase text-gray-400"
+                  style={{ fontSize: '13px', letterSpacing: '0.15em', marginBottom: '20px' }}
+                >
+                  Art & Creative Direction
+                </p>
+                <p
+                  className="text-gray-500 leading-relaxed"
+                  style={{ fontSize: '17px' }}
+                >
+                  Katherine created the visual world of Fyke Net — the eels, the water, and everything in between.
+                </p>
+              </div>
+
+              {/* Divider */}
+              <div style={{ height: '1px', background: '#f3f4f6', marginBottom: '56px' }} />
+
+              {/* John */}
+              <div>
+                <h3
+                  className="font-semibold text-gray-900"
+                  style={{ fontSize: '28px', marginBottom: '8px' }}
+                >
+                  John
+                </h3>
+                <p
+                  className="uppercase text-gray-400"
+                  style={{ fontSize: '13px', letterSpacing: '0.15em', marginBottom: '20px' }}
+                >
+                  Development
+                </p>
+                <p
+                  className="text-gray-500 leading-relaxed"
+                  style={{ fontSize: '17px' }}
+                >
+                  John built the interactive experience, weaving together game mechanics and web technology.
+                </p>
+              </div>
             </div>
           </div>
         </div>
