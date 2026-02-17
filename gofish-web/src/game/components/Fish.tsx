@@ -330,11 +330,13 @@ export function Fish({ fish, hookPositionRef, hookJoltForceRef, isCatchingRef, o
     <mesh
       ref={meshRef}
       position={[fish.position.x, fish.position.y, fish.position.z]}
+      raycast={() => {}}
     >
       <planeGeometry args={[dimensions.width, dimensions.height]} />
       <meshBasicMaterial
         map={texture}
         transparent
+        alphaTest={0.1}
         opacity={fish.isHooked ? 0.9 : 1}
         side={DoubleSide}
       />

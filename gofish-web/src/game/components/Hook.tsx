@@ -199,7 +199,7 @@ export function Hook({ positionRef, joltForceRef, modeRef, gameStateRef, onPosit
         position={surface.position}
         visible={true}
       >
-        <spriteMaterial map={surfaceArrowTex} transparent />
+        <spriteMaterial map={surfaceArrowTex} transparent alphaTest={0.1} />
       </sprite>
 
       {/* Underwater hook group */}
@@ -209,7 +209,7 @@ export function Hook({ positionRef, joltForceRef, modeRef, gameStateRef, onPosit
           position={underwater.wire.position}
           scale={wireScale}
         >
-          <spriteMaterial map={hookWireTex} transparent />
+          <spriteMaterial map={hookWireTex} transparent alphaTest={0.1} />
         </sprite>
 
         {/* Hook barb */}
@@ -217,7 +217,7 @@ export function Hook({ positionRef, joltForceRef, modeRef, gameStateRef, onPosit
           position={underwater.hook.position}
           scale={hookInactiveScale}
         >
-          <spriteMaterial map={hookInactiveTex} transparent />
+          <spriteMaterial map={hookInactiveTex} transparent alphaTest={0.1} />
         </sprite>
 
         {/* Ball at top (line anchor) */}
@@ -225,7 +225,7 @@ export function Hook({ positionRef, joltForceRef, modeRef, gameStateRef, onPosit
           position={underwater.ball.position}
           scale={ballScale}
         >
-          <spriteMaterial map={ballInactiveTex} transparent />
+          <spriteMaterial map={ballInactiveTex} transparent alphaTest={0.1} />
         </sprite>
       </group>
     </group>

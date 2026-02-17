@@ -16,6 +16,16 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Kill any selection highlight that leaks through during drag */
+*::selection {
+  background: transparent;
+}
+*::-moz-selection {
+  background: transparent;
 }
 
 html,
