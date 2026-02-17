@@ -1,11 +1,21 @@
 {
-  "playArea": {
+
+
+  "playArea": 
+  {
     "maxSpawnWidth": 12,
     "height": 180,
     "waterLineY": 0,
     "waterLineYOffset": 0
   },
-  "camera": {
+
+
+
+
+
+
+  "camera": 
+  {
     "fov": 45,
     "distance": 20,
     "panSpeed": 0.08,
@@ -13,15 +23,27 @@
     "minY": -170,
     "maxY": 3
   },
-  "backgrounds": {
-    "water": {
+
+
+
+
+
+
+  "backgrounds": 
+  {
+
+    "water": 
+    {
       "width": 60,
       "height": 197.2,
       "z": -1,
       "tileX": 3,
       "scrollSpeed": 0.05
     },
-    "sky": {
+
+
+    "sky": 
+    {
       "width": 60,
       "height": 17.1,
       "z": -2,
@@ -30,78 +52,131 @@
       "offsetY": -2,
       "scale": 1
     }
+
   },
-  "hook": {
+
+
+
+
+
+
+  "hook": 
+  {
+
     "followSpeed": 5,
     "catchingFollowSpeed": 4,
     "reelingFollowSpeed": 8,
     "catchRadius": 0.8,
-    "surface": {
+
+    "velocity": {
+      "sensitivity": 0.015,
+      "maxSpeed": 12,
+      "springStiffness": 150,
+      "springDamping": 12,
+      "catchingSensitivity": 0.012,
+      "catchingMaxSpeed": 10,
+      "reelingSensitivity": 0.018,
+      "reelingMaxSpeed": 15
+    },
+
+    "surface":
+    {
+
       "scale": [
         1.5,
         1.5,
         1
       ],
+
       "position": [
         0,
         0,
         0
       ],
+
       "rotation": 0,
+
       "yOffset": -1,
+
       "lineAnchorOffset": [
         -0.3,
         0.8
       ]
+
     },
-    "underwater": {
-      "wire": {
+
+
+
+    "underwater": 
+    {
+
+      "wire": 
+      {
         "scale": [
           1,
           1,
           1
         ],
+
         "position": [
           0,
           0.15,
           0
         ],
+
         "rotation": 0
       },
-      "hook": {
+
+      "hook": 
+      {
         "scale": [
           0.8,
           0.8,
           1
         ],
+
         "position": [
           -0.175,
           0.25,
           0
         ],
+
         "rotation": 0
       },
-      "ball": {
+
+      "ball": 
+      {
         "scale": [
           0.45,
           0.45,
           1
         ],
+
         "position": [
           0,
           0.65,
           0
         ],
+
         "rotation": 0
       },
+
       "lineAnchorOffset": [
         0,
         0.65,
         0
       ]
     }
+
+
   },
-  "line": {
+
+
+
+
+
+  "line": 
+  {
     "segments": 15,
     "slack": 1,
     "swayAmplitude": 0.05,
@@ -110,47 +185,68 @@
     "opacity": 0.8,
     "startYOffset": 12
   },
-  "fish": {
+
+
+
+
+
+  "fish": 
+  {
+
     "eelCount": 45,
     "minnowCount": 60,
-    "eel": {
+
+    "eel": 
+    {
+
       "speed": 3,
       "wobbleAmplitude": 0.8,
       "wobbleFrequency": 2,
       "waitChance": 0.8,
+
       "waitDurationRange": [
         0.3,
         1
       ],
+
       "zRange": [
         0.5,
         2.5
       ],
+
       "xRange": [
         6,
         15
       ],
+
       "yRange": [
         -1.5,
         1.5
       ],
+
       "aspectRatio": 8.345,
       "size": 0.5,
       "scale": 1,
       "yRotationOffset": 0,
+
       "hookPointOffset": [
         -0.8,
         0.8
       ],
-      "hooked": {
+      
+
+      "hooked": 
+      {
         "wriggleFrequencyRange": [
           0.75,
           1.5
         ],
+
         "wriggleAmplitudeRange": [
           0.3,
           1.2
         ],
+
         "wriggleInterpolationSpeed": 2,
         "wriggleDecay": 0.98,
         "joltChance": 0.02,
@@ -161,34 +257,50 @@
         "joltDecay": 0.92
       }
     },
-    "minnow": {
+
+
+
+    "minnow": 
+    {
+
       "speed": 5,
       "wobbleAmplitude": 0.3,
       "wobbleFrequency": 5,
       "waitChance": 0.5,
+
       "waitDurationRange": [
         0.2,
         0.6
       ],
+
       "zRange": [
         3,
         7
       ],
+
       "xRange": [
         3,
         8
       ],
+
       "yRange": [
         -0.5,
         0.5
       ],
+
       "aspectRatio": 5,
       "size": 0.25,
       "scale": 1,
       "yRotationOffset": 3.14159
     }
   },
-  "score": {
+
+
+
+
+
+  "score": 
+  {
     "apiEndpoint": "https://johnjaniganmills.ca/eels/score_api.php",
     "pollInterval": 5000,
     "fetchTimeout": 3000

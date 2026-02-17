@@ -65,9 +65,15 @@ img, sprite {
   user-drag: none;
 }
 
-/* Allow cursor on title screen */
-.cursor-pointer {
+/* Allow cursor on title screen only */
+.cursor-auto .cursor-pointer {
   cursor: pointer !important;
+}
+
+/* When cursor-none is active, force it on ALL descendants */
+.cursor-none,
+.cursor-none * {
+  cursor: none !important;
 }
 
 /* Allow cursor on trap page */
