@@ -50,7 +50,7 @@
       "rotation": 0,
       "yOffset": -1,
       "lineAnchorOffset": [
-        -0.675,
+        -0.3,
         0.8
       ]
     },
@@ -75,8 +75,8 @@
           1
         ],
         "position": [
-          -0.25,
-          0.2,
+          -0.175,
+          0.25,
           0
         ],
         "rotation": 0

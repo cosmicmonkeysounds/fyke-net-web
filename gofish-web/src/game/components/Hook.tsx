@@ -1,8 +1,8 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useMemo } from 'react';
 import { useFrame, useThree, useLoader } from '@react-three/fiber';
-import { Group, Vector3, Raycaster, Plane, Sprite, SpriteMaterial, TextureLoader } from 'three';
+import { Group, Vector3, Raycaster, Plane, Sprite, SpriteMaterial, TextureLoader, Texture } from 'three';
 import { HookMode, GameState } from '../types';
 import { getConfig, ASSET_PREFIX } from '../hooks/useConfig';
 
@@ -14,6 +14,17 @@ interface HookProps {
   onPositionUpdate: (position: Vector3) => void;
   isMouseDownRef: React.MutableRefObject<boolean>;
   lineAnchorRef: React.MutableRefObject<Vector3>;
+}
+
+// Compute a scale that preserves the texture's native aspect ratio.
+// The config scale is treated as the desired height; width is derived from aspect ratio.
+function aspectScale(tex: Texture, configScale: number[]): [number, number, number] {
+  const img = tex.image as HTMLImageElement | undefined;
+  if (!img || !img.width || !img.height) return configScale as [number, number, number];
+  const aspect = img.width / img.height;
+  // Use the Y component of configScale as the reference size
+  const h = configScale[1];
+  return [h * aspect, h, configScale[2] ?? 1];
 }
 
 // Reusable objects to avoid GC
@@ -36,6 +47,13 @@ export function Hook({ positionRef, joltForceRef, modeRef, gameStateRef, onPosit
 
   const config = getConfig();
   const hookConfig = config.hook;
+
+  // Compute aspect-ratio-corrected scales from loaded textures
+  const surfaceArrowScale = useMemo(() => aspectScale(surfaceArrowTex, hookConfig.surface.scale), [surfaceArrowTex, hookConfig.surface.scale]);
+  const wireScale = useMemo(() => aspectScale(hookWireTex, hookConfig.underwater.wire.scale), [hookWireTex, hookConfig.underwater.wire.scale]);
+  const hookActiveScale = useMemo(() => aspectScale(hookActiveTex, hookConfig.underwater.hook.scale), [hookActiveTex, hookConfig.underwater.hook.scale]);
+  const hookInactiveScale = useMemo(() => aspectScale(hookInactiveTex, hookConfig.underwater.hook.scale), [hookInactiveTex, hookConfig.underwater.hook.scale]);
+  const ballScale = useMemo(() => aspectScale(ballActiveTex, hookConfig.underwater.ball.scale), [ballActiveTex, hookConfig.underwater.ball.scale]);
 
   useFrame((_, delta) => {
     if (!groupRef.current) return;
@@ -159,6 +177,9 @@ export function Hook({ positionRef, joltForceRef, modeRef, gameStateRef, onPosit
         if (hook?.material) {
           (hook.material as SpriteMaterial).map = isActive ? hookActiveTex : hookInactiveTex;
           (hook.material as SpriteMaterial).needsUpdate = true;
+          // Update scale to match active/inactive texture aspect ratio
+          const s = isActive ? hookActiveScale : hookInactiveScale;
+          hook.scale.set(s[0], s[1], s[2]);
         }
         if (ball?.material) {
           (ball.material as SpriteMaterial).map = isActive ? ballActiveTex : ballInactiveTex;
@@ -174,7 +195,7 @@ export function Hook({ positionRef, joltForceRef, modeRef, gameStateRef, onPosit
     <group ref={groupRef} position={[0, config.playArea.waterLineY, 0]}>
       {/* Surface arrow */}
       <sprite
-        scale={surface.scale}
+        scale={surfaceArrowScale}
         position={surface.position}
         visible={true}
       >
@@ -186,7 +207,7 @@ export function Hook({ positionRef, joltForceRef, modeRef, gameStateRef, onPosit
         {/* Hook wire - connects ball to hook */}
         <sprite
           position={underwater.wire.position}
-          scale={underwater.wire.scale}
+          scale={wireScale}
         >
           <spriteMaterial map={hookWireTex} transparent />
         </sprite>
@@ -194,7 +215,7 @@ export function Hook({ positionRef, joltForceRef, modeRef, gameStateRef, onPosit
         {/* Hook barb */}
         <sprite
           position={underwater.hook.position}
-          scale={underwater.hook.scale}
+          scale={hookInactiveScale}
         >
           <spriteMaterial map={hookInactiveTex} transparent />
         </sprite>
@@ -202,7 +223,7 @@ export function Hook({ positionRef, joltForceRef, modeRef, gameStateRef, onPosit
         {/* Ball at top (line anchor) */}
         <sprite
           position={underwater.ball.position}
-          scale={underwater.ball.scale}
+          scale={ballScale}
         >
           <spriteMaterial map={ballInactiveTex} transparent />
         </sprite>
