@@ -26,7 +26,6 @@ interface TrappedEel {
 function TexturePreloader() {
   useTexture([
     `${ASSET_PREFIX}/assets/Eel@2x.png`,
-    `${ASSET_PREFIX}/assets/EelPot@2x.png`,
   ]);
   return null;
 }
@@ -115,16 +114,16 @@ function TrappedEelSprite({ eel, trapBounds, onExited }: {
     if (eel.state === 'exiting') {
       // Swim upward and off screen
       eel.exitProgress += delta;
-      eel.position.y += delta * 4; // Slower upward movement
+      eel.position.y += delta * 4;
       eel.position.x += Math.sin(behavior.time * 3) * delta * 1.5; // Slight wiggle
 
       meshRef.current.position.set(eel.position.x, eel.position.y, 0);
       meshRef.current.rotation.z = -0.3; // Tilt upward
       meshRef.current.rotation.y = 0;
 
-      // Only start fading after clearing the top of the trap (y > 3)
-      const fadeStartY = 3;
-      const fadeEndY = 6;
+      // Fade out once past the top of the swim area
+      const fadeStartY = trapBounds.maxY;
+      const fadeEndY = trapBounds.maxY + 3;
       const material = meshRef.current.material as any;
       if (material) {
         if (eel.position.y > fadeStartY) {
@@ -135,7 +134,7 @@ function TrappedEelSprite({ eel, trapBounds, onExited }: {
         }
       }
 
-      // Remove when fully faded or off screen
+      // Remove when fully faded
       if (eel.position.y > fadeEndY + 2) {
         onExited(eel.id);
       }
@@ -144,13 +143,12 @@ function TrappedEelSprite({ eel, trapBounds, onExited }: {
 
     // Handle entering animation
     if (eel.state === 'entering') {
-      // Swim down into the trap
-      const targetY = trapBounds.minY + Math.random() * (trapBounds.maxY - trapBounds.minY);
+      // Swim down into the swim area
       eel.position.y -= delta * 5;
 
-      if (eel.position.y <= targetY) {
+      if (eel.position.y <= behavior.targetY) {
         eel.state = 'swimming';
-        eel.position.y = targetY;
+        eel.position.y = behavior.targetY;
       }
 
       meshRef.current.position.set(eel.position.x, eel.position.y, 0);
@@ -240,37 +238,34 @@ function TrappedEelSprite({ eel, trapBounds, onExited }: {
   );
 }
 
-// The trap/pot visual
-function TrapPot() {
-  const texture = useLoader(TextureLoader, `${ASSET_PREFIX}/assets/EelPot@2x.png`);
+// Computes swim bounds from the current viewport (called inside the Canvas)
+function useSwimBounds() {
   const { viewport } = useThree();
-
-  // Scale pot to fit nicely in viewport
-  const scale = Math.min(viewport.width * 0.6, viewport.height * 0.7);
-
-  return (
-    <mesh position={[0, 0, -0.5]}>
-      <planeGeometry args={[scale, scale]} />
-      <meshBasicMaterial map={texture} transparent />
-    </mesh>
-  );
+  return useMemo(() => {
+    // Inset slightly so eels don't clip at edges
+    const pad = 0.5;
+    return {
+      minX: -viewport.width / 2 + pad,
+      maxX: viewport.width / 2 - pad,
+      minY: -viewport.height / 2 + pad,
+      maxY: viewport.height / 2 - pad,
+    };
+  }, [viewport.width, viewport.height]);
 }
 
 // Main trap content
 function TrapContent({
   eels,
-  trapBounds,
   onEelExited,
 }: {
   eels: TrappedEel[];
-  trapBounds: { minX: number; maxX: number; minY: number; maxY: number };
   onEelExited: (id: string) => void;
 }) {
+  const swimBounds = useSwimBounds();
+
   return (
     <>
       <ambientLight intensity={1} />
-
-      <TrapPot />
 
       <Suspense fallback={null}>
         <TexturePreloader />
@@ -278,7 +273,7 @@ function TrapContent({
           <TrappedEelSprite
             key={eel.id}
             eel={eel}
-            trapBounds={trapBounds}
+            trapBounds={swimBounds}
             onExited={onEelExited}
           />
         ))}
@@ -329,26 +324,31 @@ export function TrapScene() {
   const [eels, setEels] = useState<TrappedEel[]>([]);
   const eelIdCounter = useRef(0);
 
-  // Trap bounds (relative to viewport, will be adjusted in component)
-  const trapBounds = useMemo(() => ({
-    minX: -1.5,
-    maxX: 1.5,
-    minY: -2,
-    maxY: 1.5,
+  // Approximate spawn bounds (used outside Canvas before viewport is known).
+  // The actual swim bounds are computed from the viewport inside TrapContent.
+  // zoom=80 on an orthographic camera means 1 unit = 80px, so for a
+  // 1920x1080 screen this is roughly +-12 x +-6.75.  We use generous
+  // defaults and let the clamping inside useFrame keep eels in view.
+  const spawnBounds = useMemo(() => ({
+    minX: -10,
+    maxX: 10,
+    minY: -6,
+    maxY: 6,
   }), []);
 
-  // Create a new eel
+  // Create a new eel with a random position within the spawn area
   const createEel = useCallback((entering: boolean = true): TrappedEel => {
     const id = `eel-${eelIdCounter.current++}`;
+    const b = spawnBounds;
     return {
       id,
       position: new Vector3(
-        trapBounds.minX + Math.random() * (trapBounds.maxX - trapBounds.minX),
-        entering ? 8 : trapBounds.minY + Math.random() * (trapBounds.maxY - trapBounds.minY),
+        b.minX + Math.random() * (b.maxX - b.minX),
+        entering ? 12 : b.minY + Math.random() * (b.maxY - b.minY),
         0
       ),
-      targetX: trapBounds.minX + Math.random() * (trapBounds.maxX - trapBounds.minX),
-      targetY: trapBounds.minY + Math.random() * (trapBounds.maxY - trapBounds.minY),
+      targetX: b.minX + Math.random() * (b.maxX - b.minX),
+      targetY: b.minY + Math.random() * (b.maxY - b.minY),
       velocityX: 0,
       velocityY: 0,
       time: Math.random() * 100,
@@ -356,7 +356,7 @@ export function TrapScene() {
       exitProgress: 0,
       exitDelay: 0,
     };
-  }, [trapBounds]);
+  }, [spawnBounds]);
 
   // Handle score changes
   useEffect(() => {
@@ -411,7 +411,6 @@ export function TrapScene() {
         <Suspense fallback={null}>
           <TrapContent
             eels={eels}
-            trapBounds={trapBounds}
             onEelExited={handleEelExited}
           />
           <Preload all />

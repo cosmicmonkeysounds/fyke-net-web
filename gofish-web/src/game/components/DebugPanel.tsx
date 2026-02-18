@@ -91,6 +91,18 @@ export function DebugPanel({ onResetScore, onAddScore }: DebugPanelProps) {
     }
   }, [onResetScore]);
 
+  // Spacebar shortcut to reset score
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && !e.repeat) {
+        e.preventDefault();
+        handleResetScore();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleResetScore]);
+
   const handleAddScore = useCallback(async () => {
     setIsAddingScore(true);
     try {
